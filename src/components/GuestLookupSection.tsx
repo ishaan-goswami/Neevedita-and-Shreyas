@@ -17,7 +17,6 @@ import {
   CheckCircle2,
   XCircle,
   Send,
-  MessageSquare,
   Palette,
   RotateCcw,
   Heart,
@@ -268,35 +267,6 @@ export const GuestLookupSection: React.FC = () => {
     } catch {
       // ignore
     }
-  };
-
-  const generateWhatsAppUrl = () => {
-    const isGroup = familyMembers.length > 1;
-
-    const eventSummaries = weddingConfig.events
-      .map((e) => {
-        const attendees = familyMembers
-          .filter((m) => memberResponses[m.id]?.[e.id] === 'yes')
-          .map((m) => m.name);
-        if (attendees.length === familyMembers.length) {
-          return `• ${e.name}: All ${familyMembers.length} Attending`;
-        } else if (attendees.length > 0) {
-          return `• ${e.name}: ${attendees.length} Attending (${attendees.join(', ')})`;
-        } else {
-          return `• ${e.name}: Unable to Attend`;
-        }
-      })
-      .join('\n');
-
-    const text = encodeURIComponent(
-      `*Wedding RSVP Confirmation for Neevedita & Shreyas*\n` +
-      `📍 Location: Atlanta, Georgia (May 28-30)\n` +
-      `👤 Invitation: ${invitationDisplayName}\n` +
-      (isGroup ? `👥 Guests (${familyMembers.length}): ${familyMembers.map((m) => m.name).join(', ')}\n\n` : '\n') +
-      `*Ceremony Attendance:*\n${eventSummaries}\n\n` +
-      `💌 Message: ${blessingMessage || 'Looking forward to celebrating with you!'}`
-    );
-    return `https://wa.me/${weddingConfig.rsvp.contactPhone}?text=${text}`;
   };
 
   return (
@@ -747,17 +717,7 @@ export const GuestLookupSection: React.FC = () => {
                     Thank you for responding on behalf of {familyMembers.map((m) => m.name).join(', ')}. Your ceremony attendance choices have been saved to the host headcount!
                   </p>
 
-                  <div className="pt-2 max-w-sm mx-auto space-y-3">
-                    <a
-                      href={generateWhatsAppUrl()}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full inline-flex items-center justify-center space-x-2 px-6 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium tracking-wider uppercase shadow transition-all"
-                    >
-                      <MessageSquare className="w-4 h-4" />
-                      <span>Send Confirmation via WhatsApp</span>
-                    </a>
-
+                  <div className="pt-2 max-w-sm mx-auto">
                     <button
                       type="button"
                       onClick={() => setIsRsvpSubmitted(false)}
