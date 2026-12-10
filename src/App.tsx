@@ -3,6 +3,8 @@ import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { GuestLookupSection } from './components/GuestLookupSection';
 import { VenueSection } from './components/VenueSection';
+import { FaqSection } from './components/FaqSection';
+import { RegistrySection } from './components/RegistrySection';
 import { Footer } from './components/Footer';
 import { HostPortal } from './components/HostPortal';
 import { FloatingPetals } from './components/FloatingPetals';
@@ -50,6 +52,12 @@ export function App() {
 
         {/* Venue, Map Directions & Guest Info */}
         <VenueSection />
+
+        {/* Frequently Asked Questions */}
+        <FaqSection />
+
+        {/* Registry & Online Gifting (Venmo Preview) */}
+        <RegistrySection />
       </main>
 
       {/* Footer */}

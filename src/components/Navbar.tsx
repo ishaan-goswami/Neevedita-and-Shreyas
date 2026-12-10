@@ -11,6 +11,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHostPortal }) => {
 
   const navLinks = [
     { name: 'Venue & Stay', href: '#overview' },
+    { name: 'FAQs', href: '#faqs' },
+    { name: 'Registry', href: '#registry' },
     { name: 'RSVP & Events', href: '#find-events', isCta: true },
   ];
 
