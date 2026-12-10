@@ -17,7 +17,6 @@ import {
   Flame,
   Music,
   Sparkles,
-  Flower2,
   KeyRound
 } from 'lucide-react';
 
@@ -121,8 +120,6 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
 
   const getEventIcon = (id: string) => {
     switch (id) {
-      case 'mehendi':
-        return <Flower2 className="w-4 h-4 text-emerald-600" />;
       case 'garba':
         return <Music className="w-4 h-4 text-amber-600" />;
       case 'vidhi':
@@ -302,7 +299,7 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
             </span>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {weddingConfig.events.map((ev) => {
               const { attendingHeadcount, declinedHeadcount, attendingGuests, declinedGuests } = computeEventMetrics(ev.id);
 
@@ -384,7 +381,7 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
                 Guest Responses & Attendance Breakdown
               </h3>
               <p className="text-xs text-charcoal-light font-serif mt-0.5">
-                Shows each guest's Yes/No choices across all 5 celebrations.
+                Shows each guest's Yes/No choices across all {weddingConfig.events.length} celebrations.
               </p>
             </div>
 
@@ -417,11 +414,11 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
                   <tr>
                     <th className="px-5 py-3.5">Guest / Family</th>
                     <th className="px-4 py-3.5">Guests</th>
-                    <th className="px-3 py-3.5 text-center">Mehendi</th>
-                    <th className="px-3 py-3.5 text-center">Garba</th>
-                    <th className="px-3 py-3.5 text-center">Vidhi</th>
-                    <th className="px-3 py-3.5 text-center">Lagna</th>
-                    <th className="px-3 py-3.5 text-center">Reception</th>
+                    {weddingConfig.events.map((ev) => (
+                      <th key={ev.id} className="px-3 py-3.5 text-center">
+                        {ev.name}
+                      </th>
+                    ))}
                     <th className="px-5 py-3.5">Message / Note</th>
                     <th className="px-4 py-3.5">Submitted</th>
                   </tr>
@@ -447,7 +444,8 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
                       </td>
 
                       {/* Per-event Yes/No indicators */}
-                      {['mehendi', 'garba', 'vidhi', 'lagna', 'reception'].map((eventId) => {
+                      {weddingConfig.events.map((ev) => {
+                        const eventId = ev.id;
                         // Check if record has detailed member attendance
                         if (record.eventAttendees && record.eventAttendees[eventId] !== undefined) {
                           const attendees = record.eventAttendees[eventId] || [];

@@ -14,7 +14,6 @@ import {
   Flame,
   Music,
   Sparkles,
-  Flower2,
   CheckCircle2,
   XCircle,
   Send,
@@ -23,7 +22,8 @@ import {
   RotateCcw,
   Heart,
   SearchX,
-  Users
+  Users,
+  Hotel
 } from 'lucide-react';
 
 export const GuestLookupSection: React.FC = () => {
@@ -166,8 +166,6 @@ export const GuestLookupSection: React.FC = () => {
 
   const getEventIcon = (iconName: WeddingEvent['iconName']) => {
     switch (iconName) {
-      case 'flower':
-        return <Flower2 className="w-5 h-5 text-emerald-600" />;
       case 'music':
         return <Music className="w-5 h-5 text-amber-600" />;
       case 'sun':
@@ -561,10 +559,26 @@ export const GuestLookupSection: React.FC = () => {
                           <div className="flex items-start space-x-2">
                             <MapPin className="w-3.5 h-3.5 text-maroon mt-0.5 flex-shrink-0" />
                             <div>
-                              <span className="font-medium">{ev.hallName}</span>
-                              <span className="text-charcoal-light block">{ev.venueName} • {ev.cityState}</span>
+                              <span className="font-medium block">{ev.venueName}</span>
+                              <span className="text-charcoal-light block">{ev.address}</span>
                             </div>
                           </div>
+                          {ev.lodgingName && ev.lodgingUrl && (
+                            <div className="flex items-start space-x-2">
+                              <Hotel className="w-3.5 h-3.5 text-gold-dark mt-0.5 flex-shrink-0" />
+                              <div>
+                                <span className="text-charcoal-light">Suggested Lodging: </span>
+                                <a
+                                  href={ev.lodgingUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="font-semibold text-maroon underline decoration-gold/60 hover:text-maroon-dark"
+                                >
+                                  {ev.lodgingName}
+                                </a>
+                              </div>
+                            </div>
+                          )}
                         </div>
 
                         {/* Dress Code */}

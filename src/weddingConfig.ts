@@ -1,5 +1,5 @@
 export interface WeddingEvent {
-  id: string; // 'mehendi' | 'garba' | 'vidhi' | 'lagna' | 'reception'
+  id: string; // 'garba' | 'vidhi' | 'lagna' | 'reception'
   name: string;
   subtitle: string;
   date: string;
@@ -12,8 +12,10 @@ export interface WeddingEvent {
   dressCode: string;
   dressCodeColorHex: string;
   dressCodeSuggestion: string;
+  lodgingName?: string;
+  lodgingUrl?: string;
   description: string;
-  iconName: 'sun' | 'sparkles' | 'flame' | 'music' | 'flower';
+  iconName: 'sun' | 'flame' | 'music' | 'sparkles';
   googleMapsUrl: string;
   calendarEvent: {
     title: string;
@@ -79,6 +81,9 @@ export interface WeddingConfig {
     cityState: string;
     fullAddress: string;
     googleMapsDirectionsUrl: string;
+    holidayInnName: string;
+    holidayInnAddress: string;
+    holidayInnUrl: string;
     accommodationsNote: string;
   };
   events: WeddingEvent[];
@@ -138,8 +143,8 @@ export const weddingConfig: WeddingConfig = {
 
   invitationNote: "Together with our families, we joyfully welcome you to our wedding celebrations in Atlanta, Georgia. Please enter your name below to view your personal ceremony schedule and RSVP.",
 
-  // Target date for countdown (May 28, 2027)
-  weddingDate: "2027-05-28T13:00:00",
+  // Target date for countdown (May 28, 2027 - Garba at 6:00 PM)
+  weddingDate: "2027-05-28T18:00:00",
   displayDateText: "May 28 – 30, 2027",
   locationCity: "Atlanta, Georgia",
 
@@ -149,14 +154,14 @@ export const weddingConfig: WeddingConfig = {
       name: "South Forsyth Middle School",
       address: "4670 Windermere Pkwy, Cumming, GA 30041",
       googleMapsUrl: "https://maps.google.com/?q=South+Forsyth+Middle+School,+4670+Windermere+Pkwy,+Cumming,+GA+30041",
-      note: "May 28th, 6 PM onwards • Join us for dinner. Suggested lodging: Holiday Inn."
+      note: "May 28th, 6 PM onwards • Join us for dinner. Suggested lodging: Holiday Inn Express."
     },
     {
       role: "Ganesha Sthapana, Mandap Muhurta & Pithi",
       name: "Goswami Residence",
       address: "8205 St Marlo Fairway Dr, Duluth, GA 30097",
       googleMapsUrl: "https://maps.google.com/?q=8205+St.+Marlo+Fairway+Drive,+Duluth,+GA+30097",
-      note: "May 29th, 9 AM – 1 PM • Join us for lunch. Suggested lodging: Holiday Inn."
+      note: "May 29th, 9 AM – 1 PM • Join us for lunch. Suggested lodging: Holiday Inn Express."
     },
     {
       role: "Vivah Samkara & Reception",
@@ -172,35 +177,13 @@ export const weddingConfig: WeddingConfig = {
     cityState: "Stone Mountain, Georgia",
     fullAddress: "4021 Lakeview Dr, Stone Mountain, GA 30083",
     googleMapsDirectionsUrl: "https://maps.google.com/?q=Atlanta+Evergreen+Lakeside+Resort,+4021+Lakeview+Dr,+Stone+Mountain,+GA+30083",
-    accommodationsNote: "Suggested Lodging: Holiday Inn for Friday & Saturday celebrations (Cumming / Duluth), and Atlanta Evergreen Lakeside Resort for Sunday's Vivah Samkara and Cocktail Hour & Reception."
+    holidayInnName: "Holiday Inn Express & Suites (Suwanee)",
+    holidayInnAddress: "7146 McGinnis Ferry Rd, Suwanee, GA 30024",
+    holidayInnUrl: "https://www.ihg.com/holidayinnexpress/hotels/us/en/find-hotels/select-roomrate?fromRedirect=true&qSrt=sBR&qIta=99801505&icdv=99801505&qSlH=ATLJC&qCiD=28&qCiMy=042027&qCoD=29&qCoMy=042027&qGrpCd=KGW&setPMCookies=true&qSHBrC=EX&qDest=7146%20Mcginnis%20Ferry%20Rd.,%20Suwanee,%20GA,%20US&showApp=true&adjustMonth=false&srb_u=1&qRmFltr=",
+    accommodationsNote: "Suggested Lodging: Holiday Inn Express (with wedding group rate) for Friday & Saturday celebrations in Cumming/Duluth, and Atlanta Evergreen Lakeside Resort for Sunday's Vivah Samkara and Cocktail Hour & Reception."
   },
 
   events: [
-    {
-      id: "mehendi",
-      name: "Mehendi",
-      subtitle: "Intricate Mehendi & Afternoon Celebrations",
-      date: "Friday, May 28, 2027",
-      time: "1:00 PM – 4:30 PM",
-      muhuratNote: "Mehendi stations open at 1:15 PM",
-      venueName: "Goswami Residence",
-      hallName: "Outdoor Garden Terrace & Lawns",
-      cityState: "Duluth, GA",
-      address: "8205 St. Marlo Fairway Drive, Duluth, GA 30097",
-      dressCode: "Pastels, Festive Florals, or Light Traditional",
-      dressCodeColorHex: "#059669",
-      dressCodeSuggestion: "Breezy kurtas, light lehengas, or comfortable festive wear for mehendi application and socializing.",
-      description: "An intimate, colorful gathering with delicate mehendi application, savory Indian street fare, fresh chai, and music as our wedding celebrations kick off.",
-      iconName: "flower",
-      googleMapsUrl: "https://maps.google.com/?q=8205+St.+Marlo+Fairway+Drive,+Duluth,+GA+30097",
-      calendarEvent: {
-        title: "Neevedita & Shreyas — Mehendi Celebration",
-        description: "Join us for an afternoon of mehendi, music, and lunch.",
-        location: "8205 St. Marlo Fairway Drive, Duluth, GA 30097",
-        startDate: "20270528T130000Z",
-        endDate: "20270528T163000Z"
-      }
-    },
     {
       id: "garba",
       name: "Garba",
@@ -209,12 +192,14 @@ export const weddingConfig: WeddingConfig = {
       time: "6:00 PM onwards • Join us for dinner",
       muhuratNote: "Join us for dinner",
       venueName: "South Forsyth Middle School",
-      hallName: "Main Celebration Venue",
+      hallName: "South Forsyth Middle School",
       cityState: "Cumming, GA",
       address: "4670 Windermere Pkwy, Cumming, GA 30041",
       dressCode: "Indian (Alt: Western or floor-length flowy dresses)",
       dressCodeColorHex: "#D97706",
-      dressCodeSuggestion: "Colors: Any • Suggested Lodging: Holiday Inn",
+      dressCodeSuggestion: "Colors: Any",
+      lodgingName: "Holiday Inn Express (Suwanee)",
+      lodgingUrl: "https://www.ihg.com/holidayinnexpress/hotels/us/en/find-hotels/select-roomrate?fromRedirect=true&qSrt=sBR&qIta=99801505&icdv=99801505&qSlH=ATLJC&qCiD=28&qCiMy=042027&qCoD=29&qCoMy=042027&qGrpCd=KGW&setPMCookies=true&qSHBrC=EX&qDest=7146%20Mcginnis%20Ferry%20Rd.,%20Suwanee,%20GA,%20US&showApp=true&adjustMonth=false&srb_u=1&qRmFltr=",
       description: "An electrifying evening of traditional Gujarati Garba, music, and dinner.",
       iconName: "music",
       googleMapsUrl: "https://maps.google.com/?q=South+Forsyth+Middle+School,+4670+Windermere+Pkwy,+Cumming,+GA+30041",
@@ -239,7 +224,9 @@ export const weddingConfig: WeddingConfig = {
       address: "8205 St Marlo Fairway Dr, Duluth, GA 30097",
       dressCode: "Indian (Alt: Western or dresses)",
       dressCodeColorHex: "#EAB308",
-      dressCodeSuggestion: "Colors: Bright colors, pastels, or florals • Suggested Lodging: Holiday Inn",
+      dressCodeSuggestion: "Colors: Bright colors, pastels, or florals",
+      lodgingName: "Holiday Inn Express (Suwanee)",
+      lodgingUrl: "https://www.ihg.com/holidayinnexpress/hotels/us/en/find-hotels/select-roomrate?fromRedirect=true&qSrt=sBR&qIta=99801505&icdv=99801505&qSlH=ATLJC&qCiD=28&qCiMy=042027&qCoD=29&qCoMy=042027&qGrpCd=KGW&setPMCookies=true&qSHBrC=EX&qDest=7146%20Mcginnis%20Ferry%20Rd.,%20Suwanee,%20GA,%20US&showApp=true&adjustMonth=false&srb_u=1&qRmFltr=",
       description: "Auspicious morning Vedic ceremonies including Ganesha Sthapana, Mandap Muhurta, and the joyful Pithi ceremony, followed by lunch.",
       iconName: "sun",
       googleMapsUrl: "https://maps.google.com/?q=8205+St.+Marlo+Fairway+Drive,+Duluth,+GA+30097",
@@ -264,7 +251,9 @@ export const weddingConfig: WeddingConfig = {
       address: "4021 Lakeview Dr, Stone Mountain, GA 30083",
       dressCode: "Indian formal (Alt: Western formal)",
       dressCodeColorHex: "#B45309",
-      dressCodeSuggestion: "Colors: Any (no all black or all white) • Suggested Lodging: Atlanta Evergreen Lakeside Resort",
+      dressCodeSuggestion: "Colors: Any (no all black or all white)",
+      lodgingName: "Atlanta Evergreen Lakeside Resort",
+      lodgingUrl: "https://maps.google.com/?q=Atlanta+Evergreen+Lakeside+Resort,+4021+Lakeview+Dr,+Stone+Mountain,+GA+30083",
       description: "The sacred Vedic wedding ceremony celebrating Neevedita and Shreyas, with breakfast and lunch.",
       iconName: "flame",
       googleMapsUrl: "https://maps.google.com/?q=Atlanta+Evergreen+Lakeside+Resort,+4021+Lakeview+Dr,+Stone+Mountain,+GA+30083",
@@ -289,7 +278,9 @@ export const weddingConfig: WeddingConfig = {
       address: "4021 Lakeview Dr, Stone Mountain, GA 30083",
       dressCode: "Indo-Western formal",
       dressCodeColorHex: "#7C3AED",
-      dressCodeSuggestion: "Colors: Any • Suggested Lodging: Atlanta Evergreen Lakeside Resort",
+      dressCodeSuggestion: "Colors: Any",
+      lodgingName: "Atlanta Evergreen Lakeside Resort",
+      lodgingUrl: "https://maps.google.com/?q=Atlanta+Evergreen+Lakeside+Resort,+4021+Lakeview+Dr,+Stone+Mountain,+GA+30083",
       description: "Cocktail hour and evening reception celebrating the newlyweds with dinner, toasts, and dancing.",
       iconName: "sparkles",
       googleMapsUrl: "https://maps.google.com/?q=Atlanta+Evergreen+Lakeside+Resort,+4021+Lakeview+Dr,+Stone+Mountain,+GA+30083",

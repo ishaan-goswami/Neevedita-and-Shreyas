@@ -2,7 +2,7 @@ export interface GuestProfile {
   id: string;
   name: string;
   allowedPlusOnes: number;
-  invitedEventIds: string[]; // IDs: 'mehendi' | 'garba' | 'vidhi' | 'lagna' | 'reception'
+  invitedEventIds: string[]; // IDs: 'garba' | 'vidhi' | 'lagna' | 'reception'
   familyId?: string; // Grouping identifier so unrelated families with same last name aren't mixed
   familyGroupName?: string; // Display name for the family unit
   note?: string;
@@ -11,14 +11,14 @@ export interface GuestProfile {
 /**
  * GUEST DATABASE
  * Testing family group: Ishaan Goswami, Yogesh Goswami, Jigna Goswami, Keya Goswami
- * All invited to all 5 wedding ceremonies
+ * All invited to all 4 wedding events
  */
 export const mockGuestsDatabase: GuestProfile[] = [
   {
     id: "guest-ishaan-goswami",
     name: "Ishaan Goswami",
     allowedPlusOnes: 0,
-    invitedEventIds: ["mehendi", "garba", "vidhi", "lagna", "reception"],
+    invitedEventIds: ["garba", "vidhi", "lagna", "reception"],
     familyId: "goswami-immediate",
     note: "We are thrilled and honored to celebrate all wedding ceremonies with you and your family in Atlanta, Georgia!"
   },
@@ -26,7 +26,7 @@ export const mockGuestsDatabase: GuestProfile[] = [
     id: "guest-yogesh-goswami",
     name: "Yogesh Goswami",
     allowedPlusOnes: 0,
-    invitedEventIds: ["mehendi", "garba", "vidhi", "lagna", "reception"],
+    invitedEventIds: ["garba", "vidhi", "lagna", "reception"],
     familyId: "goswami-immediate",
     note: "We are thrilled and honored to celebrate all wedding ceremonies with you and your family in Atlanta, Georgia!"
   },
@@ -34,7 +34,7 @@ export const mockGuestsDatabase: GuestProfile[] = [
     id: "guest-jigna-goswami",
     name: "Jigna Goswami",
     allowedPlusOnes: 0,
-    invitedEventIds: ["mehendi", "garba", "vidhi", "lagna", "reception"],
+    invitedEventIds: ["garba", "vidhi", "lagna", "reception"],
     familyId: "goswami-immediate",
     note: "We are thrilled and honored to celebrate all wedding ceremonies with you and your family in Atlanta, Georgia!"
   },
@@ -42,7 +42,7 @@ export const mockGuestsDatabase: GuestProfile[] = [
     id: "guest-keya-goswami",
     name: "Keya Goswami",
     allowedPlusOnes: 0,
-    invitedEventIds: ["mehendi", "garba", "vidhi", "lagna", "reception"],
+    invitedEventIds: ["garba", "vidhi", "lagna", "reception"],
     familyId: "goswami-immediate",
     note: "We are thrilled and honored to celebrate all wedding ceremonies with you and your family in Atlanta, Georgia!"
   }

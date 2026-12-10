@@ -23,8 +23,6 @@ type FundOption = {
 
 export const RegistrySection: React.FC = () => {
   const [selectedFund, setSelectedFund] = useState<string>('Honeymoon Fund');
-  const [selectedAmount, setSelectedAmount] = useState<string>('');
-  const [customAmount, setCustomAmount] = useState<string>('');
   const [copied, setCopied] = useState(false);
 
   const funds: FundOption[] = [
@@ -44,17 +42,11 @@ export const RegistrySection: React.FC = () => {
     },
   ];
 
-  const presetAmounts = ['51', '101', '151', '251'];
-  const activeAmount = customAmount.trim() || selectedAmount;
-
   const buildVenmoUrl = () => {
     const params = new URLSearchParams({
       txn: 'pay',
       note: `Neevedita & Shreyas Wedding — ${selectedFund}`,
     });
-    if (activeAmount && !Number.isNaN(Number(activeAmount)) && Number(activeAmount) > 0) {
-      params.set('amount', Number(activeAmount).toString());
-    }
     return `https://venmo.com/${VENMO_USERNAME}?${params.toString()}`;
   };
 
@@ -136,11 +128,11 @@ export const RegistrySection: React.FC = () => {
           })}
         </div>
 
-        {/* Venmo Gift Experiment Card */}
+        {/* Venmo Gift Button Card */}
         <div className="bg-ivory-50 rounded-2xl border-2 border-gold/40 p-6 sm:p-8 shadow-sm max-w-2xl mx-auto text-center space-y-5">
           <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-sandstone/50 border border-gold/30 text-maroon text-[11px] font-semibold uppercase tracking-wider">
             <Gift className="w-3.5 h-3.5" />
-            <span>Online Gifting • Coming Soon &amp; Venmo Preview</span>
+            <span>Online Gifting • Coming Soon &amp; Venmo</span>
           </div>
 
           <div>
@@ -153,54 +145,6 @@ export const RegistrySection: React.FC = () => {
             </p>
           </div>
 
-          {/* Optional Auspicious Amount Selector */}
-          <div className="space-y-2">
-            <p className="text-[11px] uppercase tracking-wider font-semibold text-gold-dark">
-              Optional Amount (or enter inside Venmo)
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {presetAmounts.map((amt) => {
-                const isActive = selectedAmount === amt && !customAmount;
-                return (
-                  <button
-                    key={amt}
-                    type="button"
-                    onClick={() => {
-                      setCustomAmount('');
-                      setSelectedAmount(isActive ? '' : amt);
-                    }}
-                    className={`px-4 py-1.5 rounded-full text-xs font-semibold border transition-all ${
-                      isActive
-                        ? 'bg-maroon text-ivory-50 border-maroon shadow-xs'
-                        : 'bg-ivory-100 text-charcoal border-gold/35 hover:border-gold'
-                    }`}
-                  >
-                    ${amt}
-                  </button>
-                );
-              })}
-
-              <div className="relative">
-                <span className="absolute left-3 top-1.5 text-xs text-charcoal-light font-semibold">
-                  $
-                </span>
-                <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={customAmount}
-                  onChange={(e) => {
-                    setSelectedAmount('');
-                    setCustomAmount(e.target.value);
-                  }}
-                  placeholder="Other"
-                  aria-label="Custom Venmo amount"
-                  className="w-24 pl-6 pr-2.5 py-1.5 rounded-full bg-ivory-100 border border-gold/35 focus:border-gold focus:outline-none text-xs text-charcoal"
-                />
-              </div>
-            </div>
-          </div>
-
           {/* Primary Venmo Button + Copy Handle Button */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
             <a
@@ -209,14 +153,10 @@ export const RegistrySection: React.FC = () => {
               rel="noopener noreferrer"
               className="w-full sm:w-auto inline-flex items-center justify-center space-x-2.5 px-7 py-3.5 rounded-full bg-[#008CFF] hover:bg-[#0074D4] text-white font-semibold text-xs sm:text-sm tracking-wider uppercase shadow-md hover:shadow-lg transition-all"
             >
-              {/* Crisp Venmo-style V badge */}
               <span className="w-5 h-5 rounded-full bg-white text-[#008CFF] font-black text-xs flex items-center justify-center italic leading-none">
                 V
               </span>
-              <span>
-                Pay @{VENMO_USERNAME} on Venmo
-                {activeAmount ? ` ($${activeAmount})` : ''}
-              </span>
+              <span>Pay @{VENMO_USERNAME} on Venmo</span>
               <ExternalLink className="w-3.5 h-3.5 opacity-90" />
             </a>
 
