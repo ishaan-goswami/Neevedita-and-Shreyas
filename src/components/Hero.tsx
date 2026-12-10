@@ -4,6 +4,7 @@ import { weddingConfig } from '../weddingConfig';
 import { GaneshaEmblem } from './GaneshaEmblem';
 import { DiyaLamp } from './DiyaLamp';
 import { TempleSilhouette } from './TempleSilhouette';
+import { MandalaDivider } from './MandalaDivider';
 
 export const Hero: React.FC = () => {
   // Countdown Timer State
@@ -39,45 +40,109 @@ export const Hero: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
+  const { frontPage, couple } = weddingConfig;
+
   return (
-    <section className="relative min-h-[88vh] flex flex-col items-center justify-between pt-12 sm:pt-16 pb-0 overflow-hidden bg-gradient-to-b from-ivory-50 via-ivory-100 to-sandstone/30">
+    <section className="relative min-h-[88vh] flex flex-col items-center justify-between pt-10 sm:pt-14 pb-0 overflow-hidden bg-gradient-to-b from-ivory-50 via-ivory-100 to-sandstone/30">
       {/* Decorative Corner Accents */}
       <div className="absolute top-4 left-4 w-12 h-12 border-t-2 border-l-2 border-gold/40 pointer-events-none" />
       <div className="absolute top-4 right-4 w-12 h-12 border-t-2 border-r-2 border-gold/40 pointer-events-none" />
 
       {/* Main Container */}
-      <div className="relative z-10 max-w-4xl mx-auto px-4 text-center flex-1 flex flex-col items-center justify-center">
+      <div className="relative z-10 max-w-3xl mx-auto px-4 text-center flex-1 flex flex-col items-center justify-center">
         {/* Auspicious Emblem */}
-        <div className="flex items-center justify-center space-x-4 mb-5">
-          <DiyaLamp size={28} />
-          <GaneshaEmblem size={44} />
-          <DiyaLamp size={28} />
+        <div className="flex items-center justify-center space-x-4 mb-4">
+          <DiyaLamp size={26} />
+          <GaneshaEmblem size={42} />
+          <DiyaLamp size={26} />
         </div>
 
-        {/* Traditional Invitation Tagline */}
-        <p className="text-xs sm:text-sm tracking-widest uppercase font-medium text-charcoal-light mb-2">
-          Together with our families, we invite you to celebrate the wedding of
-        </p>
+        {/* Om, Ganesh Invocation & Auspicious Shloka */}
+        <div className="space-y-3 mb-5 max-w-2xl mx-auto">
+          <p className="shloka-text text-xl sm:text-2xl text-maroon font-semibold">
+            {frontPage.om}
+          </p>
 
-        {/* Couple Names: Neevedita & Shreyas */}
+          <div>
+            <p className="shloka-text text-base sm:text-lg text-maroon font-semibold">
+              {frontPage.invocationSanskrit}
+            </p>
+            <p className="text-xs sm:text-sm font-serif tracking-wider text-charcoal font-semibold mt-0.5">
+              {frontPage.invocationEnglish}
+            </p>
+          </div>
+
+          <div className="pt-1">
+            <p className="shloka-text text-sm sm:text-base text-gold-dark font-medium">
+              {frontPage.shlokaSanskrit}
+            </p>
+            <p className="text-xs sm:text-sm font-serif italic text-charcoal-light mt-0.5">
+              {frontPage.shlokaEnglish}
+            </p>
+          </div>
+        </div>
+
+        <MandalaDivider className="my-4" />
+
+        {/* Formal Host Invitation Greeting */}
+        <div className="space-y-2 mb-5">
+          <p className="text-xs sm:text-sm font-serif italic text-charcoal-light">
+            {frontPage.blessingIntro}
+          </p>
+
+          <p className="text-xl sm:text-2xl font-serif text-maroon font-medium tracking-wide">
+            {frontPage.hosts}
+          </p>
+
+          <p className="text-xs sm:text-sm font-serif text-charcoal-light">
+            {frontPage.inviteLine}
+          </p>
+
+          <p className="text-base sm:text-xl font-serif text-charcoal font-medium">
+            {frontPage.ceremonyHeadline}
+          </p>
+        </div>
+
+        {/* Couple Names: Chi. Neevedita with Chi. Shreyas */}
         <div className="py-2 mb-4">
-          <h1 className="text-4xl sm:text-6xl md:text-7xl font-serif text-charcoal tracking-normal font-normal">
-            <span className="hover:text-maroon transition-colors">
-              {weddingConfig.couple.bride.firstName}
+          <h1 className="flex flex-col items-center justify-center space-y-1.5 font-serif text-charcoal font-normal">
+            <span className="flex items-baseline justify-center gap-2 sm:gap-3">
+              <span className="text-lg sm:text-2xl text-gold-dark font-normal">
+                {frontPage.bridePrefix}
+              </span>
+              <span className="text-4xl sm:text-6xl md:text-7xl tracking-normal hover:text-maroon transition-colors">
+                {couple.bride.firstName}
+              </span>
             </span>
-            <span className="mx-3 text-gold font-light text-3xl sm:text-5xl">&</span>
-            <span className="hover:text-maroon transition-colors">
-              {weddingConfig.couple.groom.firstName}
+
+            <span className="text-sm sm:text-base font-serif italic text-gold-deep tracking-wider py-0.5">
+              with
+            </span>
+
+            <span className="flex items-baseline justify-center gap-2 sm:gap-3">
+              <span className="text-lg sm:text-2xl text-gold-dark font-normal">
+                {frontPage.groomPrefix}
+              </span>
+              <span className="text-4xl sm:text-6xl md:text-7xl tracking-normal hover:text-maroon transition-colors">
+                {couple.groom.firstName}
+              </span>
             </span>
           </h1>
 
-          <p className="mt-2 text-xs sm:text-sm font-serif italic text-gold-deep tracking-wider">
-            {weddingConfig.couple.hashtag}
+          {/* Groom's Parents */}
+          <p className="mt-3 text-base sm:text-lg font-serif text-charcoal leading-snug">
+            {frontPage.groomParentsLine1}
+            <br />
+            <span className="font-medium text-maroon">{frontPage.groomParentsLine2}</span>
+          </p>
+
+          <p className="mt-2.5 text-xs sm:text-sm font-serif italic text-gold-deep tracking-wider">
+            {couple.hashtag}
           </p>
         </div>
 
         {/* Date & Location Pill */}
-        <div className="inline-flex flex-wrap items-center justify-center gap-2 px-5 py-2 rounded-full bg-ivory-200/90 border border-gold/40 shadow-xs text-charcoal text-xs sm:text-sm font-medium mb-7">
+        <div className="inline-flex flex-wrap items-center justify-center gap-2 px-5 py-2 rounded-full bg-ivory-200/90 border border-gold/40 shadow-xs text-charcoal text-xs sm:text-sm font-medium mb-6">
           <div className="flex items-center space-x-1.5">
             <Calendar className="w-4 h-4 text-maroon" />
             <span>{weddingConfig.displayDateText}</span>
@@ -113,14 +178,46 @@ export const Hero: React.FC = () => {
           </div>
         </div>
 
-        {/* Main CTA: Jump straight to the name search box */}
+        {/* Closing Blessing & Best Wishes */}
+        <div className="w-full max-w-2xl mx-auto border-t border-b border-gold/25 py-5 mb-6 space-y-4">
+          <p className="text-xs sm:text-sm font-serif italic text-charcoal">
+            {frontPage.closingLine}
+          </p>
+
+          <p className="text-xs uppercase tracking-widest text-gold-dark font-semibold">
+            {frontPage.bestWishesLabel}
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8 text-center">
+            {frontPage.bestWishesFamilies.map((group) => (
+              <div key={group.family} className="space-y-0.5">
+                <p className="text-sm sm:text-base font-serif font-medium text-charcoal">
+                  {group.names}
+                </p>
+                <p className="text-xs font-serif italic text-gold-dark">
+                  {group.family}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <p className="text-sm sm:text-base font-serif text-charcoal pt-1">
+            {frontPage.bestWishesAdditional}
+          </p>
+
+          <p className="text-xs font-serif uppercase tracking-widest text-charcoal-light pt-1">
+            {frontPage.giftNote}
+          </p>
+        </div>
+
+        {/* Main CTA: RSVP HERE & Celebration Info */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 w-full max-w-md mx-auto mb-5">
           <a
             href="#find-events"
             className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-maroon hover:bg-maroon-dark text-ivory-50 font-medium text-xs sm:text-sm tracking-wider uppercase shadow-md hover:shadow-lg transition-all duration-200 border border-gold/40 text-center flex items-center justify-center space-x-2"
           >
             <Search className="w-4 h-4 text-gold-light" />
-            <span>Enter Name to View Your Events</span>
+            <span>RSVP HERE</span>
           </a>
           <a
             href="#overview"

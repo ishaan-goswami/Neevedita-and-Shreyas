@@ -32,10 +32,10 @@
   box-shadow: 0 0 15px rgba(212, 175, 55, 0.12), inset 0 0 15px rgba(212, 175, 55, 0.05);
 }
 
-/* Auspicious Shloka typography */
+/* Auspicious Shloka typography (keep letter-spacing normal so Devanagari matras stay connected) */
 .shloka-text {
-  font-family: 'Rozha One', 'Cormorant Garamond', serif;
-  letter-spacing: 0.12em;
+  font-family: 'Noto Serif Devanagari', 'Cormorant Garamond', serif;
+  letter-spacing: normal;
 }
 
 /* Subtle arch scallop clip-path */

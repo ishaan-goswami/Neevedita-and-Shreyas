@@ -40,6 +40,29 @@ export interface WeddingConfig {
     };
     hashtag: string;
   };
+  frontPage: {
+    om: string;
+    invocationSanskrit: string;
+    invocationEnglish: string;
+    shlokaSanskrit: string;
+    shlokaEnglish: string;
+    blessingIntro: string;
+    hosts: string;
+    inviteLine: string;
+    ceremonyHeadline: string;
+    bridePrefix: string;
+    groomPrefix: string;
+    groomParentsLine1: string;
+    groomParentsLine2: string;
+    closingLine: string;
+    bestWishesLabel: string;
+    bestWishesFamilies: {
+      names: string;
+      family: string;
+    }[];
+    bestWishesAdditional: string;
+    giftNote: string;
+  };
   invitationNote: string;
   weddingDate: string; // ISO date for countdown
   displayDateText: string;
@@ -71,16 +94,46 @@ export const weddingConfig: WeddingConfig = {
     groom: {
       firstName: "Shreyas",
       fullName: "Shreyas",
-      parents: "Beloved son of our esteemed parents & elders",
+      parents: "Smt Rekha & Shree Venugopal Krishnapura",
       bio: "Excited to celebrate this blessed milestone with our dearest family and friends."
     },
     bride: {
       firstName: "Neevedita",
       fullName: "Neevedita",
-      parents: "Beloved daughter of our esteemed parents & elders",
+      parents: "Smt Arati & Shree Ketan Goswami",
       bio: "Looking forward to welcoming you to our wedding celebrations in Atlanta."
     },
     hashtag: "#NeeveditaAndShreyas"
+  },
+
+  frontPage: {
+    om: "ॐ",
+    invocationSanskrit: "श्री गणेशाय नमः",
+    invocationEnglish: "Shree Ganeshaya Namaha",
+    shlokaSanskrit: "सफलं जीवितम् तस्य यस्य पुण्यो गृहाश्रम॥",
+    shlokaEnglish: "Successful are those whose married life is auspicious.",
+    blessingIntro: "With Ishwara Krupa and blessing of elders,",
+    hosts: "Smt Arati & Shree Ketan Goswami",
+    inviteLine: "are delighted to invite you to the",
+    ceremonyHeadline: "Vivaha Samskara of their beloved daughter",
+    bridePrefix: "Chi.",
+    groomPrefix: "Chi.",
+    groomParentsLine1: "son of Smt Rekha and",
+    groomParentsLine2: "Shree Venugopal Krishnapura",
+    closingLine: "Your presence and blessings would make this occasion even more special.",
+    bestWishesLabel: "Best Wishes,",
+    bestWishesFamilies: [
+      {
+        names: "Smt Pushpa & Shree Gajendra Goswami",
+        family: "Goswami Family"
+      },
+      {
+        names: "Smt Sushila & Late Shree Hariprasad Joshi",
+        family: "Joshi Family"
+      }
+    ],
+    bestWishesAdditional: "Abhishek, Aaditya, Nishka",
+    giftNote: "No boxed gifts"
   },
 
   invitationNote: "Together with our families, we joyfully welcome you to our wedding celebrations in Atlanta, Georgia. Please enter your name below to view your personal ceremony schedule and RSVP.",
