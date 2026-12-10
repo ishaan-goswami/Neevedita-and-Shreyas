@@ -110,7 +110,7 @@ export const GuestLookupSection: React.FC = () => {
       // Check if this family / guest already has a recorded RSVP to pre-load
       try {
         const existing: GuestRsvpRecord[] = JSON.parse(
-          localStorage.getItem(RSVP_STORAGE_KEY) || localStorage.getItem('shreyas_neevedita_wedding_rsvps') || '[]'
+          localStorage.getItem(RSVP_STORAGE_KEY) || '[]'
         );
         const savedRecord = existing.find(
           (r) =>
@@ -241,7 +241,7 @@ export const GuestLookupSection: React.FC = () => {
 
     try {
       const existing: GuestRsvpRecord[] = JSON.parse(
-        localStorage.getItem(RSVP_STORAGE_KEY) || localStorage.getItem('shreyas_neevedita_wedding_rsvps') || '[]'
+        localStorage.getItem(RSVP_STORAGE_KEY) || '[]'
       );
       // Replace existing submission for this family group if updated, or prepend
       const filtered = existing.filter((r) => {
@@ -597,7 +597,7 @@ export const GuestLookupSection: React.FC = () => {
                             </div>
 
                             {/* Quick batch toggle for this ceremony */}
-                            <div className="inline-flex rounded-lg p-0.5 bg-ivory-50 border border-gold/30 self-start sm:self-auto">
+                            <div className="inline-flex rounded-lg p-0.5 bg-ivory-50 border border-gold/30 self-start sm:self-auto whitespace-nowrap flex-shrink-0">
                               <button
                                 type="button"
                                 onClick={() => handleSelectAllMembersForEvent(ev.id, 'yes')}

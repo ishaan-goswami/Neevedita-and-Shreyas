@@ -33,7 +33,7 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
   // Load RSVPs from localStorage
   const loadRsvps = () => {
     try {
-      const data = localStorage.getItem(RSVP_STORAGE_KEY) || localStorage.getItem('shreyas_neevedita_wedding_rsvps');
+      const data = localStorage.getItem(RSVP_STORAGE_KEY);
       if (data) {
         setRsvps(JSON.parse(data));
       } else {
@@ -70,6 +70,8 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
   const handleClearData = () => {
     if (window.confirm("Are you sure you want to clear all recorded RSVP data? This cannot be undone.")) {
       localStorage.removeItem(RSVP_STORAGE_KEY);
+      localStorage.removeItem('neevedita_shreyas_wedding_rsvps');
+      localStorage.removeItem('shreyas_neevedita_wedding_rsvps');
       setRsvps([]);
     }
   };
