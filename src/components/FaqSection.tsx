@@ -17,8 +17,8 @@ export const FaqSection: React.FC = () => {
       icon: <Sparkles className="w-4 h-4 text-gold-dark" />,
       answer: (
         <>
-          A local shop will have outfits you can try on, though they may be more expensive with fewer
-          options. Online options with shipping to the US include{' '}
+          A local shop will have outfits you can try on but may be more expensive with fewer options.
+          Online options with shipping to US include:{' '}
           <a
             href="https://www.mirraw.com"
             target="_blank"
@@ -27,8 +27,8 @@ export const FaqSection: React.FC = () => {
           >
             <span>mirraw.com</span>
             <ExternalLink className="w-3 h-3 inline" />
-          </a>{' '}
-          and{' '}
+          </a>
+          ,{' '}
           <a
             href="https://www.lashkaraa.com"
             target="_blank"
@@ -38,7 +38,6 @@ export const FaqSection: React.FC = () => {
             <span>lashkaraa.com</span>
             <ExternalLink className="w-3 h-3 inline" />
           </a>
-          .
         </>
       ),
     },
@@ -48,7 +47,7 @@ export const FaqSection: React.FC = () => {
       icon: <Gift className="w-4 h-4 text-maroon" />,
       answer: (
         <>
-          Your presence is the biggest gift! If you would like to bring a gift, we kindly ask for{' '}
+          Your presence is the biggest gift! If you would like to bring a gift, we ask for{' '}
           <strong className="text-charcoal">no boxed gifts</strong> please. Click{' '}
           <a
             href="#registry"
@@ -66,7 +65,7 @@ export const FaqSection: React.FC = () => {
       icon: <Palette className="w-4 h-4 text-gold-dark" />,
       answer: (
         <>
-          Please check the suggested colors and dress code for each ceremony under the{' '}
+          Please check the colors for each event under the{' '}
           <a
             href="#find-events"
             className="text-maroon font-semibold underline decoration-gold/60 hover:text-maroon-dark"
@@ -83,8 +82,8 @@ export const FaqSection: React.FC = () => {
       icon: <HelpCircle className="w-4 h-4 text-maroon" />,
       answer: (
         <>
-          Trust me, you won&apos;t LOL — get all glammed up! It&apos;d be an insult if you
-          didn&apos;t 😜
+          Trust me, you won&apos;t LOL get all glammed up! It&apos;d be an insult if you
+          didn&apos;t 😛
         </>
       ),
     },
