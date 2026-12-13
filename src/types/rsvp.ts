@@ -1,5 +1,6 @@
 export interface GuestRsvpRecord {
   id: string;
+  guestId?: string; // Unique GuestProfile ID so duplicate full names never collide
   guestName: string; // Primary guest who submitted/responded
   familyId?: string; // Grouping key (e.g. 'goswami-immediate')
   familyGroupName?: string; // Display name for the family unit

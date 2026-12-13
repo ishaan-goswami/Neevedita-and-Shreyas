@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import confetti from 'canvas-confetti';
 import { weddingConfig, WeddingEvent } from '../weddingConfig';
-import { lookupGuest, getFamilyMembers, GuestProfile } from '../guestData';
+import { lookupGuests, getFamilyMembers, GuestProfile } from '../guestData';
 import { GuestRsvpRecord, RSVP_STORAGE_KEY } from '../types/rsvp';
 import { MandalaDivider } from './MandalaDivider';
 import {
@@ -29,6 +29,11 @@ export const GuestLookupSection: React.FC = () => {
   const [searchInput, setSearchInput] = useState('');
   const [activeGuest, setActiveGuest] = useState<GuestProfile | null>(null);
   const [notFoundName, setNotFoundName] = useState<string | null>(null);
+  const [ambiguousFirstName, setAmbiguousFirstName] = useState<string | null>(null);
+  const [ambiguousFullMatches, setAmbiguousFullMatches] = useState<{
+    query: string;
+    matches: GuestProfile[];
+  } | null>(null);
 
   // Per-member per-event responses: { [memberId]: { [eventId]: 'yes' | 'no' } }
   // Stored empty initially so guests must explicitly make their selections
@@ -95,60 +100,86 @@ export const GuestLookupSection: React.FC = () => {
     setValidationError(null);
   };
 
+  const selectMatchedGuest = (matched: GuestProfile) => {
+    setActiveGuest(matched);
+    setNotFoundName(null);
+    setAmbiguousFirstName(null);
+    setAmbiguousFullMatches(null);
+    setIsRsvpSubmitted(false);
+    setValidationError(null);
+
+    // Check if this family / guest already has a recorded RSVP to pre-load
+    try {
+      const existing: GuestRsvpRecord[] = JSON.parse(
+        localStorage.getItem(RSVP_STORAGE_KEY) || '[]'
+      );
+      const savedRecord = existing.find((r) => {
+        if (r.familyId && matched.familyId) {
+          return r.familyId === matched.familyId;
+        }
+        if (r.guestId) {
+          return r.guestId === matched.id;
+        }
+        return !r.familyId && !matched.familyId && r.guestName.toLowerCase() === matched.name.toLowerCase();
+      });
+
+      if (savedRecord && savedRecord.memberResponses) {
+        setMemberResponses(savedRecord.memberResponses);
+        setBlessingMessage(savedRecord.blessingMessage || '');
+      } else {
+        setMemberResponses({});
+        setBlessingMessage('');
+      }
+    } catch {
+      setMemberResponses({});
+      setBlessingMessage('');
+    }
+
+    // Smooth scroll down to personalized results
+    setTimeout(() => {
+      const resultsEl = document.getElementById('invitation-results');
+      if (resultsEl) {
+        resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 100);
+  };
+
   const handleSearch = (nameToSearch?: string) => {
     const query = (nameToSearch !== undefined ? nameToSearch : searchInput).trim();
     if (!query) return;
 
-    const matched = lookupGuest(query);
+    const result = lookupGuests(query);
 
-    if (matched) {
-      setActiveGuest(matched);
+    if (result.status === 'found') {
+      selectMatchedGuest(result.guest);
+      return;
+    }
+
+    setActiveGuest(null);
+    setIsRsvpSubmitted(false);
+    setValidationError(null);
+
+    if (result.status === 'ambiguous-first-name') {
       setNotFoundName(null);
-      setIsRsvpSubmitted(false);
-      setValidationError(null);
-
-      // Check if this family / guest already has a recorded RSVP to pre-load
-      try {
-        const existing: GuestRsvpRecord[] = JSON.parse(
-          localStorage.getItem(RSVP_STORAGE_KEY) || '[]'
-        );
-        const savedRecord = existing.find(
-          (r) =>
-            (r.familyId && matched.familyId && r.familyId === matched.familyId) ||
-            r.guestName.toLowerCase() === matched.name.toLowerCase()
-        );
-
-        if (savedRecord && savedRecord.memberResponses) {
-          setMemberResponses(savedRecord.memberResponses);
-          setBlessingMessage(savedRecord.blessingMessage || '');
-        } else {
-          setMemberResponses({});
-          setBlessingMessage('');
-        }
-      } catch {
-        setMemberResponses({});
-        setBlessingMessage('');
-      }
-
-      // Smooth scroll down to personalized results
+      setAmbiguousFullMatches(null);
+      setAmbiguousFirstName(result.query);
       setTimeout(() => {
-        const resultsEl = document.getElementById('invitation-results');
-        if (resultsEl) {
-          resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        document.getElementById('invitation-ambiguous-first')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+    } else if (result.status === 'ambiguous-full-name') {
+      setNotFoundName(null);
+      setAmbiguousFirstName(null);
+      setAmbiguousFullMatches({ query: result.query, matches: result.matches });
+      setTimeout(() => {
+        document.getElementById('invitation-ambiguous-full')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 100);
     } else {
       // Name not found in guest list - do NOT show events
-      setActiveGuest(null);
+      setAmbiguousFirstName(null);
+      setAmbiguousFullMatches(null);
       setNotFoundName(query);
-      setIsRsvpSubmitted(false);
-      setValidationError(null);
-
       setTimeout(() => {
-        const notFoundEl = document.getElementById('invitation-not-found');
-        if (notFoundEl) {
-          notFoundEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        document.getElementById('invitation-not-found')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 100);
     }
   };
@@ -156,6 +187,8 @@ export const GuestLookupSection: React.FC = () => {
   const handleReset = () => {
     setActiveGuest(null);
     setNotFoundName(null);
+    setAmbiguousFirstName(null);
+    setAmbiguousFullMatches(null);
     setSearchInput('');
     setIsRsvpSubmitted(false);
     setMemberResponses({});
@@ -226,6 +259,7 @@ export const GuestLookupSection: React.FC = () => {
 
     const newRecord: GuestRsvpRecord = {
       id: `rsvp-${Date.now()}`,
+      guestId: activeGuest.id,
       guestName: activeGuest.name,
       familyId: activeGuest.familyId,
       familyGroupName: invitationDisplayName,
@@ -243,10 +277,13 @@ export const GuestLookupSection: React.FC = () => {
       const existing: GuestRsvpRecord[] = JSON.parse(
         localStorage.getItem(RSVP_STORAGE_KEY) || '[]'
       );
-      // Replace existing submission for this family group if updated, or prepend
+      // Replace existing submission for this family group or exact guestId if updated, or prepend
       const filtered = existing.filter((r) => {
         if (newRecord.familyId && r.familyId) {
           return r.familyId !== newRecord.familyId;
+        }
+        if (newRecord.guestId && r.guestId) {
+          return r.guestId !== newRecord.guestId;
         }
         return r.guestName.toLowerCase() !== newRecord.guestName.toLowerCase();
       });
@@ -307,9 +344,11 @@ export const GuestLookupSection: React.FC = () => {
                   onChange={(e) => {
                     const val = e.target.value;
                     setSearchInput(val);
-                    if (activeGuest || notFoundName) {
+                    if (activeGuest || notFoundName || ambiguousFirstName || ambiguousFullMatches) {
                       setActiveGuest(null);
                       setNotFoundName(null);
+                      setAmbiguousFirstName(null);
+                      setAmbiguousFullMatches(null);
                       setIsRsvpSubmitted(false);
                       setMemberResponses({});
                     }
@@ -330,6 +369,104 @@ export const GuestLookupSection: React.FC = () => {
             </p>
           </form>
         </div>
+
+        {/* ================= AMBIGUOUS FIRST NAME CARD ================= */}
+        {ambiguousFirstName && !activeGuest && (
+          <div id="invitation-ambiguous-first" className="bg-ivory-50 rounded-2xl border border-gold/40 p-8 sm:p-10 text-center max-w-xl mx-auto shadow-sm animate-fadeIn mb-12">
+            <div className="w-14 h-14 rounded-full bg-sandstone/60 border border-gold/30 text-maroon flex items-center justify-center mx-auto mb-4">
+              <Users className="w-6 h-6" />
+            </div>
+
+            <h3 className="text-2xl sm:text-3xl font-serif text-charcoal font-normal mb-2">
+              Please Enter Your Full Name
+            </h3>
+
+            <p className="text-sm font-serif text-maroon font-medium mb-3">
+              More than one guest shares the first name &ldquo;{ambiguousFirstName}&rdquo;.
+            </p>
+
+            <p className="text-xs sm:text-sm text-charcoal-light font-serif leading-relaxed mb-6">
+              Please type both your first and last name in the search box above so we can locate your specific invitation.
+            </p>
+
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex items-center space-x-2 px-6 py-2.5 rounded-full bg-ivory-100 hover:bg-gold-light/30 border border-gold/40 text-xs text-charcoal font-medium uppercase tracking-wider transition-colors shadow-xs"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-maroon" />
+              <span>Clear Search</span>
+            </button>
+          </div>
+        )}
+
+        {/* ================= AMBIGUOUS FULL NAME DISAMBIGUATION CARD ================= */}
+        {ambiguousFullMatches && !activeGuest && (
+          <div id="invitation-ambiguous-full" className="bg-ivory-50 rounded-2xl border border-gold/40 p-8 sm:p-10 text-center max-w-xl mx-auto shadow-sm animate-fadeIn mb-12">
+            <div className="w-14 h-14 rounded-full bg-sandstone/60 border border-gold/30 text-maroon flex items-center justify-center mx-auto mb-4">
+              <Users className="w-6 h-6" />
+            </div>
+
+            <h3 className="text-2xl sm:text-3xl font-serif text-charcoal font-normal mb-2">
+              Select Your Invitation
+            </h3>
+
+            <p className="text-xs sm:text-sm text-charcoal-light font-serif leading-relaxed mb-6">
+              We found more than one invitation matching &ldquo;{ambiguousFullMatches.query}&rdquo;. Please choose your party below:
+            </p>
+
+            <div className="space-y-3 text-left mb-6">
+              {ambiguousFullMatches.matches.map((match) => {
+                const otherMembers = match.familyId
+                  ? getFamilyMembers(match.familyId).filter((m) => m.id !== match.id)
+                  : [];
+                const title = otherMembers.length > 0 ? `${match.name} & Family` : match.name;
+
+                return (
+                  <button
+                    key={match.id}
+                    type="button"
+                    onClick={() => selectMatchedGuest(match)}
+                    className="w-full p-4 rounded-xl bg-ivory-100/80 hover:bg-gold-light/25 border border-gold/40 hover:border-gold transition-all flex items-center justify-between gap-3 text-left"
+                  >
+                    <div>
+                      <span className="font-serif font-semibold text-base text-charcoal block">
+                        {title}
+                      </span>
+                      {otherMembers.length > 0 && (
+                        <span className="text-xs text-charcoal-light block mt-0.5">
+                          With {otherMembers.map((m) => m.name).join(', ')}
+                        </span>
+                      )}
+                      {match.disambiguationHint && (
+                        <span className="text-xs text-gold-dark font-serif italic block mt-0.5">
+                          {match.disambiguationHint}
+                        </span>
+                      )}
+                      {otherMembers.length === 0 && !match.disambiguationHint && (
+                        <span className="text-xs text-charcoal-light block mt-0.5">
+                          Individual Invitation
+                        </span>
+                      )}
+                    </div>
+                    <span className="px-3.5 py-1.5 rounded-full bg-maroon text-ivory-50 text-[11px] font-semibold uppercase tracking-wider flex-shrink-0">
+                      Select
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex items-center space-x-2 px-6 py-2.5 rounded-full bg-ivory-100 hover:bg-gold-light/30 border border-gold/40 text-xs text-charcoal font-medium uppercase tracking-wider transition-colors shadow-xs"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-maroon" />
+              <span>Try Another Name</span>
+            </button>
+          </div>
+        )}
 
         {/* ================= NOT FOUND CARD ================= */}
         {notFoundName && !activeGuest && (
