@@ -90,7 +90,7 @@ export const FaqSection: React.FC = () => {
   ];
 
   return (
-    <section id="faqs" className="py-16 sm:py-24 px-4 bg-ivory-50 relative border-t border-gold/20">
+    <section id="faqs" className="py-16 sm:py-24 px-4 bg-ivory-100/60 relative border-t border-gold/20">
       <div className="max-w-4xl mx-auto">
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-12">

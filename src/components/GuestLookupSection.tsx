@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import { weddingConfig, WeddingEvent } from '../weddingConfig';
 import { lookupGuests, getFamilyMembers, GuestProfile } from '../guestData';
 import { GuestRsvpRecord, RSVP_STORAGE_KEY } from '../types/rsvp';
 import { MandalaDivider } from './MandalaDivider';
+import { VenueSection } from './VenueSection';
 import {
   Search,
   Calendar,
@@ -25,9 +26,19 @@ import {
   Hotel
 } from 'lucide-react';
 
-export const GuestLookupSection: React.FC = () => {
+interface GuestLookupSectionProps {
+  onActiveGuestChange?: (hasActiveGuest: boolean) => void;
+}
+
+export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
+  onActiveGuestChange,
+}) => {
   const [searchInput, setSearchInput] = useState('');
   const [activeGuest, setActiveGuest] = useState<GuestProfile | null>(null);
+
+  useEffect(() => {
+    onActiveGuestChange?.(Boolean(activeGuest));
+  }, [activeGuest, onActiveGuestChange]);
   const [notFoundName, setNotFoundName] = useState<string | null>(null);
   const [ambiguousFirstName, setAmbiguousFirstName] = useState<string | null>(null);
   const [ambiguousFullMatches, setAmbiguousFullMatches] = useState<{
@@ -312,7 +323,7 @@ export const GuestLookupSection: React.FC = () => {
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-10">
           <p className="text-xs uppercase tracking-widest text-gold-dark font-semibold mb-2">
-            Atlanta, Georgia • May 28 – 30
+            Atlanta, Georgia • May 30, 2027
           </p>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-serif text-charcoal font-normal">
             Find Your Invitation & Schedule
@@ -339,6 +350,7 @@ export const GuestLookupSection: React.FC = () => {
               <div className="relative flex-1">
                 <Search className="w-5 h-5 text-gold-dark absolute left-4 top-3.5" />
                 <input
+                  id="guest-search-input"
                   type="text"
                   value={searchInput}
                   onChange={(e) => {
@@ -500,7 +512,7 @@ export const GuestLookupSection: React.FC = () => {
 
         {/* ================= PERSONALIZED RESULTS CONTAINER ================= */}
         {activeGuest && (
-          <div id="invitation-results" className="space-y-10 animate-fadeIn">
+          <div id="invitation-results" className="space-y-10 animate-fadeIn scroll-mt-24">
             {/* Guest Welcome Banner */}
             <div className="bg-gradient-to-br from-ivory-50 via-gold-light/15 to-ivory-100 rounded-2xl border-2 border-gold/50 p-6 sm:p-8 shadow-md">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -550,6 +562,18 @@ export const GuestLookupSection: React.FC = () => {
               </div>
             </div>
 
+            {/* Personalized Celebration Venues, Directions & Accommodations */}
+            <VenueSection
+              invitedEventIds={activeGuest.invitedEventIds}
+              onRsvpClick={() => {
+                document.getElementById('ceremony-rsvp')?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'start',
+                });
+              }}
+            />
+
+            <div id="ceremony-rsvp" className="space-y-10 scroll-mt-24">
             {/* Family Group Quick-RSVP Bar */}
             {familyMembers.length > 1 && (
               <div className="bg-gradient-to-r from-ivory-100 via-gold-light/20 to-ivory-100 rounded-2xl border border-gold/40 p-5 shadow-xs">
@@ -936,6 +960,7 @@ export const GuestLookupSection: React.FC = () => {
                   </button>
                 </form>
               )}
+            </div>
             </div>
           </div>
         )}

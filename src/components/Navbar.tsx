@@ -4,13 +4,14 @@ import { weddingConfig } from '../weddingConfig';
 
 interface NavbarProps {
   onOpenHostPortal?: () => void;
+  hasActiveGuest?: boolean;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onOpenHostPortal }) => {
+export const Navbar: React.FC<NavbarProps> = ({ onOpenHostPortal, hasActiveGuest = false }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { name: 'Venue & Stay', href: '#overview' },
+    { name: 'Venue & Stay', href: hasActiveGuest ? '#overview' : '#find-events', requiresGuest: true },
     { name: 'FAQs', href: '#faqs' },
     { name: 'Registry', href: '#registry' },
     { name: 'RSVP & Events', href: '#find-events', isCta: true },
@@ -44,6 +45,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHostPortal }) => {
               <a
                 key={link.name}
                 href={link.href}
+                onClick={() => {
+                  if (link.requiresGuest && !hasActiveGuest) {
+                    setTimeout(() => document.getElementById('guest-search-input')?.focus(), 350);
+                  }
+                }}
                 className={`text-xs sm:text-sm tracking-widest uppercase transition-all duration-200 ${
                   link.isCta
                     ? 'px-4 py-2 rounded-full bg-maroon text-ivory-50 hover:bg-maroon-dark hover:shadow-md border border-gold/40 font-semibold flex items-center space-x-1.5'
@@ -90,7 +96,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHostPortal }) => {
             <a
               key={link.name}
               href={link.href}
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                if (link.requiresGuest && !hasActiveGuest) {
+                  setTimeout(() => document.getElementById('guest-search-input')?.focus(), 350);
+                }
+              }}
               className={`block py-2 text-xs uppercase tracking-widest ${
                 link.isCta
                   ? 'text-center mt-3 py-2.5 rounded-md bg-maroon text-ivory-50 font-semibold shadow'

@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { GuestLookupSection } from './components/GuestLookupSection';
-import { VenueSection } from './components/VenueSection';
 import { FaqSection } from './components/FaqSection';
 import { RegistrySection } from './components/RegistrySection';
 import { Footer } from './components/Footer';
@@ -13,6 +12,7 @@ import { Flower } from 'lucide-react';
 export function App() {
   const [petalsEnabled, setPetalsEnabled] = useState(true);
   const [isHostPortalOpen, setIsHostPortalOpen] = useState(false);
+  const [hasActiveGuest, setHasActiveGuest] = useState(false);
 
   // Sync with #host hash in URL
   useEffect(() => {
@@ -40,18 +40,18 @@ export function App() {
       <FloatingPetals count={12} enabled={petalsEnabled} />
 
       {/* Top Navigation */}
-      <Navbar onOpenHostPortal={() => setIsHostPortalOpen(true)} />
+      <Navbar
+        onOpenHostPortal={() => setIsHostPortalOpen(true)}
+        hasActiveGuest={hasActiveGuest}
+      />
 
       {/* Main Content */}
       <main>
         {/* Welcome & Auspicious Invocation Hero */}
-        <Hero />
+        <Hero hasActiveGuest={hasActiveGuest} />
 
-        {/* Core Guest Invitation & Event Finder Portal */}
-        <GuestLookupSection />
-
-        {/* Venue, Map Directions & Guest Info */}
-        <VenueSection />
+        {/* Core Guest Invitation, Personalized Venues & Event Finder Portal */}
+        <GuestLookupSection onActiveGuestChange={setHasActiveGuest} />
 
         {/* Frequently Asked Questions */}
         <FaqSection />

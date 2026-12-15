@@ -143,9 +143,9 @@ export const weddingConfig: WeddingConfig = {
 
   invitationNote: "Together with our families, we joyfully welcome you to our wedding celebrations in Atlanta, Georgia. Please enter your name below to view your personal ceremony schedule and RSVP.",
 
-  // Target date for countdown (May 28, 2027 - Garba at 6:00 PM)
-  weddingDate: "2027-05-28T18:00:00",
-  displayDateText: "May 28 – 30, 2027",
+  // Target date for countdown (May 30, 2027 - Wedding Day)
+  weddingDate: "2027-05-30T08:00:00",
+  displayDateText: "May 30, 2027",
   locationCity: "Atlanta, Georgia",
 
   venuesList: [

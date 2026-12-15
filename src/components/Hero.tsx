@@ -6,7 +6,11 @@ import { DiyaLamp } from './DiyaLamp';
 import { TempleSilhouette } from './TempleSilhouette';
 import { MandalaDivider } from './MandalaDivider';
 
-export const Hero: React.FC = () => {
+interface HeroProps {
+  hasActiveGuest?: boolean;
+}
+
+export const Hero: React.FC<HeroProps> = ({ hasActiveGuest = false }) => {
   // Countdown Timer State
   const [timeLeft, setTimeLeft] = useState<{
     days: number;
@@ -130,7 +134,7 @@ export const Hero: React.FC = () => {
           </h1>
 
           {/* Groom's Parents */}
-          <p className="mt-3 text-base sm:text-lg font-serif text-charcoal leading-snug">
+          <p className="mt-3 text-base sm:text-lg font-serif text-maroon leading-snug">
             {frontPage.groomParentsLine1}
             <br />
             <span className="font-medium text-maroon">{frontPage.groomParentsLine2}</span>
@@ -220,7 +224,12 @@ export const Hero: React.FC = () => {
             <span>RSVP HERE</span>
           </a>
           <a
-            href="#overview"
+            href={hasActiveGuest ? '#overview' : '#find-events'}
+            onClick={() => {
+              if (!hasActiveGuest) {
+                setTimeout(() => document.getElementById('guest-search-input')?.focus(), 350);
+              }
+            }}
             className="w-full sm:w-auto px-6 py-3.5 rounded-full bg-ivory-50/80 hover:bg-ivory-200 text-charcoal hover:text-maroon font-medium text-xs sm:text-sm tracking-wider uppercase border border-gold/50 shadow-xs transition-all duration-200 text-center"
           >
             Celebration Info
