@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import { weddingConfig, WeddingEvent } from '../weddingConfig';
 import { lookupGuests, getFamilyMembers, GuestProfile } from '../guestData';
-import { GuestRsvpRecord, RSVP_STORAGE_KEY } from '../types/rsvp';
+import { GuestRsvpRecord, DietaryRestrictionOption, RSVP_STORAGE_KEY } from '../types/rsvp';
 import { MandalaDivider } from './MandalaDivider';
 import { VenueSection } from './VenueSection';
 import {
@@ -49,6 +49,10 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
   // Per-member per-event responses: { [memberId]: { [eventId]: 'yes' | 'no' } }
   // Stored empty initially so guests must explicitly make their selections
   const [memberResponses, setMemberResponses] = useState<Record<string, Record<string, 'yes' | 'no'>>>({});
+  const [dietaryOption, setDietaryOption] = useState<DietaryRestrictionOption>('none');
+  const [dietaryOther, setDietaryOther] = useState('');
+  const [hasAllergies, setHasAllergies] = useState<'yes' | 'no' | ''>('');
+  const [allergyDetails, setAllergyDetails] = useState('');
   const [blessingMessage, setBlessingMessage] = useState('');
   const [isRsvpSubmitted, setIsRsvpSubmitted] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -136,13 +140,25 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
 
       if (savedRecord && savedRecord.memberResponses) {
         setMemberResponses(savedRecord.memberResponses);
+        setDietaryOption(savedRecord.dietaryOption || 'none');
+        setDietaryOther(savedRecord.dietaryOther || '');
+        setHasAllergies(savedRecord.hasAllergies || '');
+        setAllergyDetails(savedRecord.allergyDetails || '');
         setBlessingMessage(savedRecord.blessingMessage || '');
       } else {
         setMemberResponses({});
+        setDietaryOption('none');
+        setDietaryOther('');
+        setHasAllergies('');
+        setAllergyDetails('');
         setBlessingMessage('');
       }
     } catch {
       setMemberResponses({});
+      setDietaryOption('none');
+      setDietaryOther('');
+      setHasAllergies('');
+      setAllergyDetails('');
       setBlessingMessage('');
     }
 
@@ -203,6 +219,10 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
     setSearchInput('');
     setIsRsvpSubmitted(false);
     setMemberResponses({});
+    setDietaryOption('none');
+    setDietaryOther('');
+    setHasAllergies('');
+    setAllergyDetails('');
     setBlessingMessage('');
     setValidationError(null);
   };
@@ -251,6 +271,29 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
       }
     }
 
+    if (dietaryOption === 'other' && !dietaryOther.trim()) {
+      setValidationError('Please specify your dietary restrictions in the text field below.');
+      return;
+    }
+
+    if (!hasAllergies) {
+      setValidationError('Please select Yes or No for food allergies.');
+      return;
+    }
+
+    if (hasAllergies === 'yes' && !allergyDetails.trim()) {
+      setValidationError('Please list your food allergy details in the text field below.');
+      return;
+    }
+
+    const dietaryLabels: Record<DietaryRestrictionOption, string> = {
+      none: 'None',
+      vegan: 'Vegan',
+      'no-og': 'No OG',
+      'gluten-free': 'Gluten Free',
+      other: `Other: ${dietaryOther.trim()}`,
+    };
+
     const eventResponses: Record<string, 'yes' | 'no'> = {};
     const eventAttendees: Record<string, string[]> = {};
     const eventDeclines: Record<string, string[]> = {};
@@ -280,6 +323,11 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
       memberResponses,
       eventAttendees,
       eventDeclines,
+      dietaryPreference: dietaryLabels[dietaryOption],
+      dietaryOption,
+      dietaryOther: dietaryOption === 'other' ? dietaryOther.trim() : undefined,
+      hasAllergies,
+      allergyDetails: hasAllergies === 'yes' ? allergyDetails.trim() : undefined,
       blessingMessage,
       submittedAt: new Date().toLocaleString(),
     };
@@ -363,6 +411,10 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                       setAmbiguousFullMatches(null);
                       setIsRsvpSubmitted(false);
                       setMemberResponses({});
+                      setDietaryOption('none');
+                      setDietaryOther('');
+                      setHasAllergies('');
+                      setAllergyDetails('');
                     }
                   }}
                   className="w-full pl-12 pr-4 py-3 rounded-xl bg-ivory-50 border border-gold/40 focus:border-gold focus:outline-none text-charcoal text-sm sm:text-base transition-colors shadow-inner"
@@ -926,6 +978,113 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                     <p className="text-[11px] text-gold-dark font-serif italic mt-3">
                       All wedding celebrations feature traditional, 100% vegetarian culinary spreads.
                     </p>
+                  </div>
+
+                  {/* Dietary Restrictions & Allergies */}
+                  <div className="p-4 sm:p-5 rounded-xl bg-ivory-100 border border-gold/30 space-y-4">
+                    <div>
+                      <span className="block text-xs uppercase tracking-wider font-semibold text-charcoal mb-1">
+                        Dietary Restrictions &amp; Allergies
+                      </span>
+                      <p className="text-[11px] sm:text-xs text-charcoal-light font-serif leading-relaxed">
+                        All meals will be vegetarian at baseline. If anyone in your party has restrictions beyond vegetarian or food allergies, please note them below.
+                      </p>
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      {/* Dietary Restrictions Dropdown */}
+                      <div className="space-y-2">
+                        <label
+                          htmlFor="dietary-restriction-select"
+                          className="block text-[11px] uppercase tracking-wider font-semibold text-charcoal"
+                        >
+                          Dietary Restrictions
+                        </label>
+                        <select
+                          id="dietary-restriction-select"
+                          value={dietaryOption}
+                          onChange={(e) => {
+                            const val = e.target.value as DietaryRestrictionOption;
+                            setDietaryOption(val);
+                            if (val !== 'other') {
+                              setDietaryOther('');
+                            }
+                            setValidationError(null);
+                          }}
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-ivory-50 border border-gold/40 text-charcoal text-sm focus:border-gold focus:outline-none font-sans"
+                        >
+                          <option value="none">None</option>
+                          <option value="vegan">Vegan</option>
+                          <option value="no-og">No OG</option>
+                          <option value="gluten-free">Gluten Free</option>
+                          <option value="other">Other</option>
+                        </select>
+
+                        {dietaryOption === 'other' && (
+                          <input
+                            type="text"
+                            value={dietaryOther}
+                            onChange={(e) => {
+                              setDietaryOther(e.target.value);
+                              setValidationError(null);
+                            }}
+                            placeholder="Please specify dietary restrictions..."
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-ivory-50 border border-gold/40 text-charcoal text-sm focus:border-gold focus:outline-none font-serif"
+                          />
+                        )}
+                      </div>
+
+                      {/* Food Allergies Y/N */}
+                      <div className="space-y-2">
+                        <span className="block text-[11px] uppercase tracking-wider font-semibold text-charcoal">
+                          Food Allergies?
+                        </span>
+                        <div className="inline-flex rounded-xl p-1 bg-ivory-50 border border-gold/40">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setHasAllergies('yes');
+                              setValidationError(null);
+                            }}
+                            className={`px-5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                              hasAllergies === 'yes'
+                                ? 'bg-maroon text-ivory-50 shadow-xs'
+                                : 'text-charcoal hover:text-maroon hover:bg-ivory-100'
+                            }`}
+                          >
+                            Yes
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setHasAllergies('no');
+                              setAllergyDetails('');
+                              setValidationError(null);
+                            }}
+                            className={`px-5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                              hasAllergies === 'no'
+                                ? 'bg-emerald-600 text-white shadow-xs'
+                                : 'text-charcoal hover:text-emerald-700 hover:bg-emerald-50'
+                            }`}
+                          >
+                            No
+                          </button>
+                        </div>
+
+                        {hasAllergies === 'yes' && (
+                          <input
+                            type="text"
+                            value={allergyDetails}
+                            onChange={(e) => {
+                              setAllergyDetails(e.target.value);
+                              setValidationError(null);
+                            }}
+                            placeholder="Please list food allergies..."
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-ivory-50 border border-gold/40 text-charcoal text-sm focus:border-gold focus:outline-none font-serif"
+                          />
+                        )}
+                      </div>
+                    </div>
                   </div>
 
                   {/* Blessings message */}

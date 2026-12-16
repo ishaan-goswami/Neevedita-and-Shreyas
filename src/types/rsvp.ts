@@ -1,3 +1,5 @@
+export type DietaryRestrictionOption = 'none' | 'vegan' | 'no-og' | 'gluten-free' | 'other';
+
 export interface GuestRsvpRecord {
   id: string;
   guestId?: string; // Unique GuestProfile ID so duplicate full names never collide
@@ -11,6 +13,10 @@ export interface GuestRsvpRecord {
   eventAttendees?: Record<string, string[]>; // Names of attending members per event
   eventDeclines?: Record<string, string[]>; // Names of declining members per event
   dietaryPreference?: string;
+  dietaryOption?: DietaryRestrictionOption;
+  dietaryOther?: string;
+  hasAllergies?: 'yes' | 'no';
+  allergyDetails?: string;
   blessingMessage?: string;
   submittedAt: string;
 }

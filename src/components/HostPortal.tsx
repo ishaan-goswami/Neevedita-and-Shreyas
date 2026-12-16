@@ -80,7 +80,15 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
     if (rsvps.length === 0) return;
 
     const eventNames = weddingConfig.events.map((e) => e.name);
-    const headers = ['Guest Name', 'Total Guests', ...eventNames, 'Notes', 'Submitted At'];
+    const headers = [
+      'Guest Name',
+      'Total Guests',
+      ...eventNames,
+      'Dietary Restrictions',
+      'Allergies',
+      'Notes',
+      'Submitted At',
+    ];
 
     const rows = rsvps.map((r) => {
       const eventStatuses = weddingConfig.events.map((e) => {
@@ -100,11 +108,20 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
       });
 
       const partyName = r.familyMembers && r.familyMembers.length > 1 ? `${r.guestName} & Family` : r.guestName;
+      const dietaryText = r.dietaryPreference || 'None';
+      const allergyText =
+        r.hasAllergies === 'yes'
+          ? `Yes (${r.allergyDetails || 'Unspecified'})`
+          : r.hasAllergies === 'no'
+          ? 'No'
+          : '—';
 
       return [
         `"${partyName}"`,
         r.guestCount,
         ...eventStatuses.map((s) => `"${s}"`),
+        `"${dietaryText.replace(/"/g, '""')}"`,
+        `"${allergyText.replace(/"/g, '""')}"`,
         `"${(r.blessingMessage || '').replace(/"/g, '""')}"`,
         `"${r.submittedAt}"`,
       ];
@@ -421,6 +438,7 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
                         {ev.name}
                       </th>
                     ))}
+                    <th className="px-5 py-3.5">Dietary / Allergies</th>
                     <th className="px-5 py-3.5">Message / Note</th>
                     <th className="px-4 py-3.5">Submitted</th>
                   </tr>
@@ -533,6 +551,25 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
                           </td>
                         );
                       })}
+
+                      <td className="px-5 py-4 text-xs text-charcoal space-y-1">
+                        <div>
+                          <span className="font-semibold text-gold-dark">Diet:</span>{' '}
+                          <span>{record.dietaryPreference || 'None'}</span>
+                        </div>
+                        <div>
+                          <span className="font-semibold text-gold-dark">Allergies:</span>{' '}
+                          {record.hasAllergies === 'yes' ? (
+                            <span className="text-maroon font-medium">
+                              Yes — {record.allergyDetails}
+                            </span>
+                          ) : record.hasAllergies === 'no' ? (
+                            <span>No</span>
+                          ) : (
+                            <span className="text-charcoal-light/60">—</span>
+                          )}
+                        </div>
+                      </td>
 
                       <td className="px-5 py-4 text-charcoal-light italic font-serif max-w-xs truncate" title={record.blessingMessage}>
                         {record.blessingMessage ? `"${record.blessingMessage}"` : '—'}
