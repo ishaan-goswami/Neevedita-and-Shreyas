@@ -30,12 +30,12 @@ export const VenueSection: React.FC<VenueSectionProps> = ({
             ? {
                 ...venuesList[2],
                 role: 'Vivah Samkara',
-                note: 'May 30th, 8 AM – 1 PM • Vivah Samkara • Join us for breakfast and lunch.',
+                infoLines: ['May 30th', 'Vivah Samkara: 8am - 1pm', 'Breakfast and lunch will be served.'],
               }
             : {
                 ...venuesList[2],
-                role: 'Cocktail Hour & Reception',
-                note: 'May 30th, 6 PM onwards • Cocktail Hour & Reception • Join us for dinner.',
+                role: 'Mocktail Hour & Reception',
+                infoLines: ['May 30th', 'Mocktail Hour & Reception: 6pm onwards', 'Join us for dinner.'],
               },
         ]
       : []),
@@ -43,13 +43,6 @@ export const VenueSection: React.FC<VenueSectionProps> = ({
 
   const showHolidayInn = hasGarba || hasVidhi;
   const showEvergreen = hasLagna || hasReception;
-
-  const accommodationsText =
-    showHolidayInn && showEvergreen
-      ? venueOverview.accommodationsNote
-      : showHolidayInn
-      ? 'Suggested Lodging: Holiday Inn Express (with wedding group rate) for Friday & Saturday celebrations in Cumming/Duluth.'
-      : 'Wedding Venue & Suggested Lodging: Atlanta Evergreen Lakeside Resort for Sunday celebrations in Stone Mountain.';
 
   const venueGridClass =
     visibleVenues.length === 1
@@ -61,7 +54,7 @@ export const VenueSection: React.FC<VenueSectionProps> = ({
   return (
     <section
       id="overview"
-      className="py-10 sm:py-14 px-5 sm:px-8 bg-ivory-100/75 rounded-3xl border border-gold/35 shadow-sm relative"
+      className="py-10 sm:py-14 px-5 sm:px-8 bg-ivory-100/75 rounded-3xl border border-gold/35 shadow-sm relative scroll-mt-24"
     >
       <div className="max-w-5xl mx-auto">
         {/* Section Header */}
@@ -95,15 +88,23 @@ export const VenueSection: React.FC<VenueSectionProps> = ({
                     {v.name}
                   </h3>
 
-                  {v.note && (
-                    <p className="text-sm text-charcoal-light font-sans mb-3 leading-relaxed">
-                      {v.note}
-                    </p>
-                  )}
-
-                  <p className="text-xs text-gold-dark font-serif italic mb-5">
+                  <p className="text-xs text-gold-dark font-serif italic mb-3">
                     {v.address}
                   </p>
+
+                  {v.infoLines && v.infoLines.length > 0 ? (
+                    <div className="text-sm text-charcoal-light font-sans mb-5 leading-relaxed space-y-1">
+                      {v.infoLines.map((line, idx) => (
+                        <p key={idx}>{line}</p>
+                      ))}
+                    </div>
+                  ) : (
+                    v.note && (
+                      <p className="text-sm text-charcoal-light font-sans mb-5 leading-relaxed">
+                        {v.note}
+                      </p>
+                    )
+                  )}
                 </div>
 
                 <a
@@ -132,9 +133,21 @@ export const VenueSection: React.FC<VenueSectionProps> = ({
                   <span>Guest Accommodations & Stay</span>
                   <Sparkles className="w-3.5 h-3.5 text-gold-dark" />
                 </h4>
-                <p className="text-xs sm:text-sm text-charcoal-light font-serif leading-relaxed">
-                  {accommodationsText}
-                </p>
+                <div className="text-xs sm:text-sm text-charcoal-light font-serif leading-relaxed space-y-1">
+                  <p className="font-semibold text-charcoal">Suggested lodging:</p>
+                  {showHolidayInn && (
+                    <p>
+                      For Friday &amp; Saturday AM celebrations in Cumming/Duluth: Holiday Inn
+                      Express (with wedding group rate)
+                    </p>
+                  )}
+                  {showEvergreen && (
+                    <p>
+                      For Saturday PM &amp; Sunday&apos;s Vivah Samkara &amp; Reception: Atlanta
+                      Evergreen Lakeside Resort
+                    </p>
+                  )}
+                </div>
 
                 <div
                   className={
@@ -152,7 +165,7 @@ export const VenueSection: React.FC<VenueSectionProps> = ({
                     >
                       <div>
                         <span className="text-[10px] uppercase tracking-wider font-semibold text-gold-dark block">
-                          May 28 – 29 • Group Rate (Code: KGW)
+                          May 28 – 29 • Group Rate (Code: GOSWAMI WEDDING)
                         </span>
                         <span className="text-xs sm:text-sm font-serif font-semibold text-charcoal block">
                           {venueOverview.holidayInnName}

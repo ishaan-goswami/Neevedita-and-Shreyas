@@ -46,29 +46,26 @@ export const FloatingPetals: React.FC<FloatingPetalsProps> = ({
           }}
         >
           <svg
-            width={petal.size}
-            height={petal.size * 1.3}
-            viewBox="0 0 20 26"
+            width={petal.size * 1.35}
+            height={petal.size * 1.35}
+            viewBox="0 0 32 32"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
             style={{
-              filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.06))',
+              filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.08))',
             }}
           >
-            {/* Organic curved petal shape */}
-            <path
-              d="M 10 2 C 3 8 2 16 10 24 C 18 16 17 8 10 2 Z"
-              fill={petal.color}
-              opacity="0.82"
-            />
-            {/* Subtle petal vein line */}
-            <path
-              d="M 10 6 L 10 19"
-              stroke="#FFF"
-              strokeWidth="0.6"
-              opacity="0.35"
-              strokeLinecap="round"
-            />
+            {/* Five-petal flower blossom */}
+            <g opacity="0.86">
+              <ellipse cx="16" cy="7.5" rx="4.2" ry="6.2" fill={petal.color} />
+              <ellipse cx="16" cy="7.5" rx="4.2" ry="6.2" fill={petal.color} transform="rotate(72 16 16)" />
+              <ellipse cx="16" cy="7.5" rx="4.2" ry="6.2" fill={petal.color} transform="rotate(144 16 16)" />
+              <ellipse cx="16" cy="7.5" rx="4.2" ry="6.2" fill={petal.color} transform="rotate(216 16 16)" />
+              <ellipse cx="16" cy="7.5" rx="4.2" ry="6.2" fill={petal.color} transform="rotate(288 16 16)" />
+            </g>
+            {/* Flower center */}
+            <circle cx="16" cy="16" r="3.2" fill={petal.isRose ? '#FDE68A' : '#7A1C1C'} opacity="0.92" />
+            <circle cx="16" cy="16" r="1.4" fill="#FFFBEB" opacity="0.85" />
           </svg>
         </div>
       ))}

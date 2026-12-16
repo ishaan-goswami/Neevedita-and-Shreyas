@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Menu, X, Heart, Search, Lock } from 'lucide-react';
+import { Menu, X, Search, Lock } from 'lucide-react';
 import { weddingConfig } from '../weddingConfig';
 
 interface NavbarProps {
@@ -125,11 +125,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenHostPortal, hasActiveGuest
               <span>Host Portal</span>
             </button>
           )}
-
-          <div className="pt-2 text-center text-xs text-gold-dark font-serif italic flex items-center justify-center space-x-1">
-            <Heart className="w-3 h-3 text-vermilion fill-vermilion" />
-            <span>{weddingConfig.couple.hashtag}</span>
-          </div>
         </div>
       )}
     </nav>

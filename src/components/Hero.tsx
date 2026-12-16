@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Calendar, ChevronDown, Search, MapPin } from 'lucide-react';
 import { weddingConfig } from '../weddingConfig';
 import { GaneshaEmblem } from './GaneshaEmblem';
-import { DiyaLamp } from './DiyaLamp';
+import { SwastikEmblem } from './SwastikEmblem';
 import { TempleSilhouette } from './TempleSilhouette';
 import { MandalaDivider } from './MandalaDivider';
 
@@ -56,25 +56,16 @@ export const Hero: React.FC<HeroProps> = ({ hasActiveGuest = false }) => {
       <div className="relative z-10 max-w-3xl mx-auto px-4 text-center flex-1 flex flex-col items-center justify-center">
         {/* Auspicious Emblem */}
         <div className="flex items-center justify-center space-x-4 mb-4">
-          <DiyaLamp size={26} />
+          <SwastikEmblem size={28} />
           <GaneshaEmblem size={42} />
-          <DiyaLamp size={26} />
+          <SwastikEmblem size={28} />
         </div>
 
-        {/* Om, Ganesh Invocation & Auspicious Shloka */}
+        {/* Om, Auspicious Shloka & Ganesh Invocation */}
         <div className="space-y-3 mb-5 max-w-2xl mx-auto">
           <p className="shloka-text text-xl sm:text-2xl text-maroon font-semibold">
             {frontPage.om}
           </p>
-
-          <div>
-            <p className="shloka-text text-base sm:text-lg text-maroon font-semibold">
-              {frontPage.invocationSanskrit}
-            </p>
-            <p className="text-xs sm:text-sm font-serif tracking-wider text-charcoal font-semibold mt-0.5">
-              {frontPage.invocationEnglish}
-            </p>
-          </div>
 
           <div className="pt-1">
             <p className="shloka-text text-sm sm:text-base text-gold-dark font-medium">
@@ -82,6 +73,15 @@ export const Hero: React.FC<HeroProps> = ({ hasActiveGuest = false }) => {
             </p>
             <p className="text-xs sm:text-sm font-serif italic text-charcoal-light mt-0.5">
               {frontPage.shlokaEnglish}
+            </p>
+          </div>
+
+          <div>
+            <p className="shloka-text text-base sm:text-lg text-maroon font-semibold">
+              {frontPage.invocationSanskrit}
+            </p>
+            <p className="text-xs sm:text-sm font-serif tracking-wider text-charcoal font-semibold mt-0.5">
+              {frontPage.invocationEnglish}
             </p>
           </div>
         </div>
@@ -114,7 +114,7 @@ export const Hero: React.FC<HeroProps> = ({ hasActiveGuest = false }) => {
               <span className="text-lg sm:text-2xl text-gold-dark font-normal">
                 {frontPage.bridePrefix}
               </span>
-              <span className="text-4xl sm:text-6xl md:text-7xl tracking-normal hover:text-maroon transition-colors">
+              <span className="font-script text-5xl sm:text-7xl md:text-8xl tracking-normal font-normal text-charcoal hover:text-maroon transition-colors px-1">
                 {couple.bride.firstName}
               </span>
             </span>
@@ -127,21 +127,17 @@ export const Hero: React.FC<HeroProps> = ({ hasActiveGuest = false }) => {
               <span className="text-lg sm:text-2xl text-gold-dark font-normal">
                 {frontPage.groomPrefix}
               </span>
-              <span className="text-4xl sm:text-6xl md:text-7xl tracking-normal hover:text-maroon transition-colors">
+              <span className="font-script text-5xl sm:text-7xl md:text-8xl tracking-normal font-normal text-charcoal hover:text-maroon transition-colors px-1">
                 {couple.groom.firstName}
               </span>
             </span>
           </h1>
 
           {/* Groom's Parents */}
-          <p className="mt-3 text-base sm:text-lg font-serif text-maroon leading-snug">
+          <p className="mt-3 text-xl sm:text-2xl font-serif text-maroon font-medium tracking-wide leading-snug">
             {frontPage.groomParentsLine1}
             <br />
-            <span className="font-medium text-maroon">{frontPage.groomParentsLine2}</span>
-          </p>
-
-          <p className="mt-2.5 text-xs sm:text-sm font-serif italic text-gold-deep tracking-wider">
-            {couple.hashtag}
+            {frontPage.groomParentsLine2}
           </p>
         </div>
 
@@ -198,7 +194,7 @@ export const Hero: React.FC<HeroProps> = ({ hasActiveGuest = false }) => {
                 <p className="text-sm sm:text-base font-serif font-medium text-charcoal">
                   {group.names}
                 </p>
-                <p className="text-xs font-serif italic text-gold-dark">
+                <p className="text-sm sm:text-base font-serif italic text-gold-dark">
                   {group.family}
                 </p>
               </div>

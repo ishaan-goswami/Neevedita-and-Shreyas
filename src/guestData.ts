@@ -12,7 +12,7 @@ export interface GuestProfile {
 
 export type GuestLookupResult =
   | { status: 'found'; guest: GuestProfile }
-  | { status: 'ambiguous-first-name'; query: string }
+  | { status: 'require-full-name'; query: string }
   | { status: 'ambiguous-full-name'; query: string; matches: GuestProfile[] }
   | { status: 'not-found'; query: string };
 
@@ -65,8 +65,8 @@ export function getFamilyMembers(familyId?: string): GuestProfile[] {
 }
 
 /**
- * Structured guest lookup with disambiguation for duplicate first names
- * and duplicate full (first + last) names.
+ * Structured guest lookup requiring both first and last name, with
+ * disambiguation if multiple guests share the same full name.
  */
 export function lookupGuests(query: string): GuestLookupResult {
   const trimmed = query.trim();
@@ -75,9 +75,14 @@ export function lookupGuests(query: string): GuestLookupResult {
     return { status: 'not-found', query: trimmed };
   }
 
+  // Require both first and last name (at least two words)
+  if (!clean.includes(' ')) {
+    return { status: 'require-full-name', query: trimmed };
+  }
+
   const searchableGuests = mockGuestsDatabase.filter((g) => g.searchable !== false);
 
-  // 1. Exact match on full name
+  // Exact match on full name
   const fullMatches = searchableGuests.filter(
     (g) => g.name.trim().toLowerCase().replace(/\s+/g, ' ') === clean
   );
@@ -88,20 +93,6 @@ export function lookupGuests(query: string): GuestLookupResult {
     return { status: 'ambiguous-full-name', query: trimmed, matches: fullMatches };
   }
 
-  // 2. Exact match on first name (only for single-token queries)
-  if (!clean.includes(' ')) {
-    const firstNameMatches = searchableGuests.filter(
-      (g) => g.name.trim().split(/\s+/)[0].toLowerCase() === clean
-    );
-    if (firstNameMatches.length === 1) {
-      return { status: 'found', guest: firstNameMatches[0] };
-    }
-    if (firstNameMatches.length > 1) {
-      return { status: 'ambiguous-first-name', query: trimmed };
-    }
-  }
-
-  // 3. No match (including surname-only queries like "Goswami")
   return { status: 'not-found', query: trimmed };
 }
 

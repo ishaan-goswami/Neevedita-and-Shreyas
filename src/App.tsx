@@ -68,16 +68,16 @@ export function App() {
         <HostPortal onClose={handleCloseHostPortal} />
       )}
 
-      {/* Floating Petals Toggle */}
+      {/* Floating Flowers Toggle */}
       <button
         onClick={() => setPetalsEnabled(!petalsEnabled)}
         type="button"
-        title={petalsEnabled ? "Disable floating petals" : "Enable floating petals"}
+        title={petalsEnabled ? "Disable falling flowers" : "Enable falling flowers"}
         className="fixed bottom-6 left-6 z-40 p-2.5 rounded-full bg-ivory-50/90 hover:bg-ivory-200 border border-gold/40 shadow-md text-gold-dark hover:text-maroon transition-all duration-200 text-xs flex items-center space-x-1"
       >
         <Flower className={`w-4 h-4 ${petalsEnabled ? 'text-amber-500' : 'text-charcoal/40'}`} />
         <span className="hidden sm:inline text-[11px] font-serif uppercase tracking-wider">
-          {petalsEnabled ? 'Petals On' : 'Petals Off'}
+          {petalsEnabled ? 'Flowers On' : 'Flowers Off'}
         </span>
       </button>
     </div>

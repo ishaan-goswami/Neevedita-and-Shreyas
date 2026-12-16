@@ -37,6 +37,7 @@ export default {
       },
       fontFamily: {
         serif: ['"Cormorant Garamond"', 'Cinzel', 'Playfair Display', 'serif'],
+        script: ['"Great Vibes"', 'cursive'],
         display: ['"Playfair Display"', 'serif'],
         sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
       },

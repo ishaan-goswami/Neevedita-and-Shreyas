@@ -82,10 +82,10 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
     const eventNames = weddingConfig.events.map((e) => e.name);
     const headers = [
       'Guest Name',
+      'Email',
       'Total Guests',
       ...eventNames,
-      'Dietary Restrictions',
-      'Allergies',
+      'Dietary Restrictions & Allergies',
       'Notes',
       'Submitted At',
     ];
@@ -108,20 +108,37 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
       });
 
       const partyName = r.familyMembers && r.familyMembers.length > 1 ? `${r.guestName} & Family` : r.guestName;
-      const dietaryText = r.dietaryPreference || 'None';
-      const allergyText =
-        r.hasAllergies === 'yes'
-          ? `Yes (${r.allergyDetails || 'Unspecified'})`
-          : r.hasAllergies === 'no'
-          ? 'No'
-          : '—';
+
+      let dietarySummary = r.dietaryPreference || 'None';
+      if (r.memberDietary) {
+        const lines = Object.values(r.memberDietary).map((m) => {
+          const diet =
+            m.dietaryOption === 'other'
+              ? `Other (${m.dietaryOther || 'Unspecified'})`
+              : m.dietaryOption === 'no-og'
+              ? 'No OG'
+              : m.dietaryOption === 'gluten-free'
+              ? 'Gluten Free'
+              : m.dietaryOption === 'vegan'
+              ? 'Vegan'
+              : 'None';
+          const allergy =
+            m.hasAllergies === 'yes'
+              ? `Allergy: ${m.allergyDetails || 'Yes'}`
+              : m.hasAllergies === 'no'
+              ? 'No Allergies'
+              : 'Allergies Unspecified';
+          return `${m.memberName}: ${diet} | ${allergy}`;
+        });
+        dietarySummary = lines.join('; ');
+      }
 
       return [
         `"${partyName}"`,
+        `"${(r.guestEmail || '').replace(/"/g, '""')}"`,
         r.guestCount,
         ...eventStatuses.map((s) => `"${s}"`),
-        `"${dietaryText.replace(/"/g, '""')}"`,
-        `"${allergyText.replace(/"/g, '""')}"`,
+        `"${dietarySummary.replace(/"/g, '""')}"`,
         `"${(r.blessingMessage || '').replace(/"/g, '""')}"`,
         `"${r.submittedAt}"`,
       ];
@@ -452,6 +469,11 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
                             ? `${record.guestName} & Family`
                             : record.guestName}
                         </div>
+                        {record.guestEmail && (
+                          <span className="text-[11px] text-charcoal-light font-sans block mt-0.5">
+                            {record.guestEmail}
+                          </span>
+                        )}
                         {record.familyMembers && record.familyMembers.length > 1 && (
                           <span className="text-[10px] text-gold-dark font-sans block mt-0.5">
                             Party of {record.familyMembers.length}: {record.familyMembers.join(', ')}
@@ -552,23 +574,54 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
                         );
                       })}
 
-                      <td className="px-5 py-4 text-xs text-charcoal space-y-1">
-                        <div>
-                          <span className="font-semibold text-gold-dark">Diet:</span>{' '}
-                          <span>{record.dietaryPreference || 'None'}</span>
-                        </div>
-                        <div>
-                          <span className="font-semibold text-gold-dark">Allergies:</span>{' '}
-                          {record.hasAllergies === 'yes' ? (
-                            <span className="text-maroon font-medium">
-                              Yes — {record.allergyDetails}
-                            </span>
-                          ) : record.hasAllergies === 'no' ? (
-                            <span>No</span>
-                          ) : (
-                            <span className="text-charcoal-light/60">—</span>
-                          )}
-                        </div>
+                      <td className="px-5 py-4 text-xs text-charcoal space-y-1.5 min-w-[200px]">
+                        {record.memberDietary ? (
+                          Object.values(record.memberDietary).map((m, idx) => {
+                            const dietLabel =
+                              m.dietaryOption === 'other'
+                                ? m.dietaryOther || 'Other'
+                                : m.dietaryOption === 'no-og'
+                                ? 'No OG'
+                                : m.dietaryOption === 'gluten-free'
+                                ? 'Gluten Free'
+                                : m.dietaryOption === 'vegan'
+                                ? 'Vegan'
+                                : 'None';
+
+                            return (
+                              <div key={idx} className="leading-snug">
+                                <span className="font-semibold text-charcoal">{m.memberName}:</span>{' '}
+                                <span>{dietLabel}</span>
+                                {m.hasAllergies === 'yes' ? (
+                                  <span className="text-maroon font-medium">
+                                    {' '}• Allergy: {m.allergyDetails}
+                                  </span>
+                                ) : m.hasAllergies === 'no' ? (
+                                  <span className="text-charcoal-light"> • No Allergies</span>
+                                ) : null}
+                              </div>
+                            );
+                          })
+                        ) : (
+                          <>
+                            <div>
+                              <span className="font-semibold text-gold-dark">Diet:</span>{' '}
+                              <span>{record.dietaryPreference || 'None'}</span>
+                            </div>
+                            <div>
+                              <span className="font-semibold text-gold-dark">Allergies:</span>{' '}
+                              {record.hasAllergies === 'yes' ? (
+                                <span className="text-maroon font-medium">
+                                  Yes — {record.allergyDetails}
+                                </span>
+                              ) : record.hasAllergies === 'no' ? (
+                                <span>No</span>
+                              ) : (
+                                <span className="text-charcoal-light/60">—</span>
+                              )}
+                            </div>
+                          </>
+                        )}
                       </td>
 
                       <td className="px-5 py-4 text-charcoal-light italic font-serif max-w-xs truncate" title={record.blessingMessage}>

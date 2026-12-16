@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import { weddingConfig, WeddingEvent } from '../weddingConfig';
 import { lookupGuests, getFamilyMembers, GuestProfile } from '../guestData';
-import { GuestRsvpRecord, DietaryRestrictionOption, RSVP_STORAGE_KEY } from '../types/rsvp';
+import { GuestRsvpRecord, DietaryRestrictionOption, MemberDietaryInfo, RSVP_STORAGE_KEY } from '../types/rsvp';
 import { MandalaDivider } from './MandalaDivider';
 import { VenueSection } from './VenueSection';
 import {
@@ -23,7 +23,7 @@ import {
   Heart,
   SearchX,
   Users,
-  Hotel
+  Mail
 } from 'lucide-react';
 
 interface GuestLookupSectionProps {
@@ -40,7 +40,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
     onActiveGuestChange?.(Boolean(activeGuest));
   }, [activeGuest, onActiveGuestChange]);
   const [notFoundName, setNotFoundName] = useState<string | null>(null);
-  const [ambiguousFirstName, setAmbiguousFirstName] = useState<string | null>(null);
+  const [requireFullNameQuery, setRequireFullNameQuery] = useState<string | null>(null);
   const [ambiguousFullMatches, setAmbiguousFullMatches] = useState<{
     query: string;
     matches: GuestProfile[];
@@ -49,10 +49,8 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
   // Per-member per-event responses: { [memberId]: { [eventId]: 'yes' | 'no' } }
   // Stored empty initially so guests must explicitly make their selections
   const [memberResponses, setMemberResponses] = useState<Record<string, Record<string, 'yes' | 'no'>>>({});
-  const [dietaryOption, setDietaryOption] = useState<DietaryRestrictionOption>('none');
-  const [dietaryOther, setDietaryOther] = useState('');
-  const [hasAllergies, setHasAllergies] = useState<'yes' | 'no' | ''>('');
-  const [allergyDetails, setAllergyDetails] = useState('');
+  const [memberDietary, setMemberDietary] = useState<Record<string, MemberDietaryInfo>>({});
+  const [guestEmail, setGuestEmail] = useState('');
   const [blessingMessage, setBlessingMessage] = useState('');
   const [isRsvpSubmitted, setIsRsvpSubmitted] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -118,10 +116,25 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
   const selectMatchedGuest = (matched: GuestProfile) => {
     setActiveGuest(matched);
     setNotFoundName(null);
-    setAmbiguousFirstName(null);
+    setRequireFullNameQuery(null);
     setAmbiguousFullMatches(null);
     setIsRsvpSubmitted(false);
     setValidationError(null);
+
+    const membersForParty = matched.familyId
+      ? [matched, ...getFamilyMembers(matched.familyId).filter((m) => m.id !== matched.id)]
+      : [matched];
+
+    const emptyDietary: Record<string, MemberDietaryInfo> = {};
+    membersForParty.forEach((m) => {
+      emptyDietary[m.id] = {
+        memberName: m.name,
+        dietaryOption: 'none',
+        dietaryOther: '',
+        hasAllergies: '',
+        allergyDetails: '',
+      };
+    });
 
     // Check if this family / guest already has a recorded RSVP to pre-load
     try {
@@ -140,25 +153,19 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
 
       if (savedRecord && savedRecord.memberResponses) {
         setMemberResponses(savedRecord.memberResponses);
-        setDietaryOption(savedRecord.dietaryOption || 'none');
-        setDietaryOther(savedRecord.dietaryOther || '');
-        setHasAllergies(savedRecord.hasAllergies || '');
-        setAllergyDetails(savedRecord.allergyDetails || '');
+        setMemberDietary(savedRecord.memberDietary ? { ...emptyDietary, ...savedRecord.memberDietary } : emptyDietary);
+        setGuestEmail(savedRecord.guestEmail || '');
         setBlessingMessage(savedRecord.blessingMessage || '');
       } else {
         setMemberResponses({});
-        setDietaryOption('none');
-        setDietaryOther('');
-        setHasAllergies('');
-        setAllergyDetails('');
+        setMemberDietary(emptyDietary);
+        setGuestEmail('');
         setBlessingMessage('');
       }
     } catch {
       setMemberResponses({});
-      setDietaryOption('none');
-      setDietaryOther('');
-      setHasAllergies('');
-      setAllergyDetails('');
+      setMemberDietary(emptyDietary);
+      setGuestEmail('');
       setBlessingMessage('');
     }
 
@@ -186,23 +193,23 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
     setIsRsvpSubmitted(false);
     setValidationError(null);
 
-    if (result.status === 'ambiguous-first-name') {
+    if (result.status === 'require-full-name') {
       setNotFoundName(null);
       setAmbiguousFullMatches(null);
-      setAmbiguousFirstName(result.query);
+      setRequireFullNameQuery(result.query);
       setTimeout(() => {
-        document.getElementById('invitation-ambiguous-first')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById('invitation-require-full')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 100);
     } else if (result.status === 'ambiguous-full-name') {
       setNotFoundName(null);
-      setAmbiguousFirstName(null);
+      setRequireFullNameQuery(null);
       setAmbiguousFullMatches({ query: result.query, matches: result.matches });
       setTimeout(() => {
         document.getElementById('invitation-ambiguous-full')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 100);
     } else {
       // Name not found in guest list - do NOT show events
-      setAmbiguousFirstName(null);
+      setRequireFullNameQuery(null);
       setAmbiguousFullMatches(null);
       setNotFoundName(query);
       setTimeout(() => {
@@ -214,16 +221,35 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
   const handleReset = () => {
     setActiveGuest(null);
     setNotFoundName(null);
-    setAmbiguousFirstName(null);
+    setRequireFullNameQuery(null);
     setAmbiguousFullMatches(null);
     setSearchInput('');
     setIsRsvpSubmitted(false);
     setMemberResponses({});
-    setDietaryOption('none');
-    setDietaryOther('');
-    setHasAllergies('');
-    setAllergyDetails('');
+    setMemberDietary({});
+    setGuestEmail('');
     setBlessingMessage('');
+    setValidationError(null);
+  };
+
+  const updateMemberDietary = (memberId: string, memberName: string, patch: Partial<MemberDietaryInfo>) => {
+    setMemberDietary((prev) => {
+      const current = prev[memberId] || {
+        memberName,
+        dietaryOption: 'none',
+        dietaryOther: '',
+        hasAllergies: '',
+        allergyDetails: '',
+      };
+      return {
+        ...prev,
+        [memberId]: {
+          ...current,
+          memberName,
+          ...patch,
+        },
+      };
+    });
     setValidationError(null);
   };
 
@@ -271,28 +297,67 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
       }
     }
 
-    if (dietaryOption === 'other' && !dietaryOther.trim()) {
-      setValidationError('Please specify your dietary restrictions in the text field below.');
-      return;
-    }
-
-    if (!hasAllergies) {
-      setValidationError('Please select Yes or No for food allergies.');
-      return;
-    }
-
-    if (hasAllergies === 'yes' && !allergyDetails.trim()) {
-      setValidationError('Please list your food allergy details in the text field below.');
-      return;
-    }
-
-    const dietaryLabels: Record<DietaryRestrictionOption, string> = {
+    const dietaryOptionLabels: Record<DietaryRestrictionOption, string> = {
       none: 'None',
       vegan: 'Vegan',
       'no-og': 'No OG',
       'gluten-free': 'Gluten Free',
-      other: `Other: ${dietaryOther.trim()}`,
+      other: 'Other',
     };
+
+    const sanitizedMemberDietary: Record<string, MemberDietaryInfo> = {};
+    const summaryParts: string[] = [];
+
+    for (const m of familyMembers) {
+      const attendingAny = invitedEvents.some((ev) => memberResponses[m.id]?.[ev.id] === 'yes');
+      const info = memberDietary[m.id] || {
+        memberName: m.name,
+        dietaryOption: 'none' as DietaryRestrictionOption,
+        dietaryOther: '',
+        hasAllergies: '' as const,
+        allergyDetails: '',
+      };
+
+      if (info.dietaryOption === 'other' && !info.dietaryOther?.trim()) {
+        setValidationError(`Please specify dietary restrictions for ${m.name}.`);
+        return;
+      }
+
+      if (attendingAny && !info.hasAllergies) {
+        setValidationError(`Please select Yes or No for food allergies for ${m.name}.`);
+        return;
+      }
+
+      if (info.hasAllergies === 'yes' && !info.allergyDetails?.trim()) {
+        setValidationError(`Please list food allergy details for ${m.name}.`);
+        return;
+      }
+
+      sanitizedMemberDietary[m.id] = {
+        memberName: m.name,
+        dietaryOption: info.dietaryOption,
+        dietaryOther: info.dietaryOption === 'other' ? info.dietaryOther?.trim() : undefined,
+        hasAllergies: info.hasAllergies,
+        allergyDetails: info.hasAllergies === 'yes' ? info.allergyDetails?.trim() : undefined,
+      };
+
+      const dietLabel =
+        info.dietaryOption === 'other'
+          ? `Other (${info.dietaryOther?.trim()})`
+          : dietaryOptionLabels[info.dietaryOption];
+      const allergyPart =
+        info.hasAllergies === 'yes' ? ` | Allergies: ${info.allergyDetails?.trim()}` : '';
+
+      if (info.dietaryOption !== 'none' || info.hasAllergies === 'yes') {
+        summaryParts.push(`${m.name}: ${dietLabel}${allergyPart}`);
+      }
+    }
+
+    const trimmedEmail = guestEmail.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setValidationError('Please enter a valid email address to finalize your RSVP.');
+      return;
+    }
 
     const eventResponses: Record<string, 'yes' | 'no'> = {};
     const eventAttendees: Record<string, string[]> = {};
@@ -315,6 +380,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
       id: `rsvp-${Date.now()}`,
       guestId: activeGuest.id,
       guestName: activeGuest.name,
+      guestEmail: trimmedEmail,
       familyId: activeGuest.familyId,
       familyGroupName: invitationDisplayName,
       familyMembers: familyMembers.map((m) => m.name),
@@ -323,11 +389,8 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
       memberResponses,
       eventAttendees,
       eventDeclines,
-      dietaryPreference: dietaryLabels[dietaryOption],
-      dietaryOption,
-      dietaryOther: dietaryOption === 'other' ? dietaryOther.trim() : undefined,
-      hasAllergies,
-      allergyDetails: hasAllergies === 'yes' ? allergyDetails.trim() : undefined,
+      memberDietary: sanitizedMemberDietary,
+      dietaryPreference: summaryParts.length > 0 ? summaryParts.join('; ') : 'None',
       blessingMessage,
       submittedAt: new Date().toLocaleString(),
     };
@@ -404,17 +467,15 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                   onChange={(e) => {
                     const val = e.target.value;
                     setSearchInput(val);
-                    if (activeGuest || notFoundName || ambiguousFirstName || ambiguousFullMatches) {
+                    if (activeGuest || notFoundName || requireFullNameQuery || ambiguousFullMatches) {
                       setActiveGuest(null);
                       setNotFoundName(null);
-                      setAmbiguousFirstName(null);
+                      setRequireFullNameQuery(null);
                       setAmbiguousFullMatches(null);
                       setIsRsvpSubmitted(false);
                       setMemberResponses({});
-                      setDietaryOption('none');
-                      setDietaryOther('');
-                      setHasAllergies('');
-                      setAllergyDetails('');
+                      setMemberDietary({});
+                      setGuestEmail('');
                     }
                   }}
                   className="w-full pl-12 pr-4 py-3 rounded-xl bg-ivory-50 border border-gold/40 focus:border-gold focus:outline-none text-charcoal text-sm sm:text-base transition-colors shadow-inner"
@@ -429,28 +490,28 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
               </button>
             </div>
             <p className="text-[11px] text-charcoal-light font-serif">
-              Tip: You can search by your first name or full name to access your family group invitation.
+              Please search using both your first and last name to access your family group invitation.
             </p>
           </form>
         </div>
 
-        {/* ================= AMBIGUOUS FIRST NAME CARD ================= */}
-        {ambiguousFirstName && !activeGuest && (
-          <div id="invitation-ambiguous-first" className="bg-ivory-50 rounded-2xl border border-gold/40 p-8 sm:p-10 text-center max-w-xl mx-auto shadow-sm animate-fadeIn mb-12">
+        {/* ================= REQUIRE FIRST & LAST NAME CARD ================= */}
+        {requireFullNameQuery && !activeGuest && (
+          <div id="invitation-require-full" className="bg-ivory-50 rounded-2xl border border-gold/40 p-8 sm:p-10 text-center max-w-xl mx-auto shadow-sm animate-fadeIn mb-12">
             <div className="w-14 h-14 rounded-full bg-sandstone/60 border border-gold/30 text-maroon flex items-center justify-center mx-auto mb-4">
               <Users className="w-6 h-6" />
             </div>
 
             <h3 className="text-2xl sm:text-3xl font-serif text-charcoal font-normal mb-2">
-              Please Enter Your Full Name
+              Please Enter First &amp; Last Name
             </h3>
 
             <p className="text-sm font-serif text-maroon font-medium mb-3">
-              More than one guest shares the first name &ldquo;{ambiguousFirstName}&rdquo;.
+              &ldquo;{requireFullNameQuery}&rdquo; looks like a single name.
             </p>
 
             <p className="text-xs sm:text-sm text-charcoal-light font-serif leading-relaxed mb-6">
-              Please type both your first and last name in the search box above so we can locate your specific invitation.
+              Because multiple guests share first or last names, please enter both your first and last name in the search box above to locate your invitation.
             </p>
 
             <button
@@ -592,16 +653,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                   )}
                 </div>
 
-                <div className="flex items-center space-x-3">
-                  <div className="text-left sm:text-right">
-                    <span className="text-xs text-charcoal-light uppercase tracking-wider block">
-                      Invited Ceremonies
-                    </span>
-                    <span className="text-xl sm:text-2xl font-serif font-bold text-maroon">
-                      {invitedEvents.length} Events
-                    </span>
-                  </div>
-
+                <div className="flex items-center">
                   <button
                     type="button"
                     onClick={handleReset}
@@ -678,7 +730,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
               </div>
 
               <div className="grid md:grid-cols-2 gap-6">
-                {invitedEvents.map((ev, idx) => {
+                {invitedEvents.map((ev) => {
                   // Calculate summary for this event
                   const eventMemberAnswers = familyMembers.map((m) => memberResponses[m.id]?.[ev.id]);
                   const allAnswered = eventMemberAnswers.every(Boolean);
@@ -706,18 +758,13 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                       <div>
                         {/* Header */}
                         <div className="flex items-center justify-between mb-3 pt-1">
-                          <div className="flex items-center space-x-2">
-                            <div className="w-9 h-9 rounded-full bg-ivory-100 border border-gold/30 flex items-center justify-center">
+                          <div className="flex items-center space-x-2.5">
+                            <div className="w-9 h-9 rounded-full bg-ivory-100 border border-gold/30 flex items-center justify-center flex-shrink-0">
                               {getEventIcon(ev.iconName)}
                             </div>
-                            <div>
-                              <span className="text-[10px] uppercase tracking-wider text-gold-dark font-semibold">
-                                Ceremony 0{idx + 1}
-                              </span>
-                              <p className="text-xs text-charcoal-light font-serif">
-                                {ev.subtitle}
-                              </p>
-                            </div>
+                            <span className="text-xs uppercase tracking-wider text-gold-dark font-semibold">
+                              {ev.subtitle}
+                            </span>
                           </div>
                         </div>
 
@@ -725,7 +772,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                           {ev.name}
                         </h4>
 
-                        <p className="text-xs text-charcoal-light font-serif leading-relaxed mb-4">
+                        <p className="text-sm sm:text-base text-charcoal-light font-serif leading-relaxed mb-4">
                           {ev.description}
                         </p>
 
@@ -746,22 +793,6 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                               <span className="text-charcoal-light block">{ev.address}</span>
                             </div>
                           </div>
-                          {ev.lodgingName && ev.lodgingUrl && (
-                            <div className="flex items-start space-x-2">
-                              <Hotel className="w-3.5 h-3.5 text-gold-dark mt-0.5 flex-shrink-0" />
-                              <div>
-                                <span className="text-charcoal-light">Suggested Lodging: </span>
-                                <a
-                                  href={ev.lodgingUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="font-semibold text-maroon underline decoration-gold/60 hover:text-maroon-dark"
-                                >
-                                  {ev.lodgingName}
-                                </a>
-                              </div>
-                            </div>
-                          )}
                         </div>
 
                         {/* Dress Code */}
@@ -927,7 +958,8 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                     RSVP Recorded for {invitationDisplayName}!
                   </h3>
                   <p className="text-sm font-serif text-charcoal-light max-w-md mx-auto">
-                    Thank you for responding on behalf of {familyMembers.map((m) => m.name).join(', ')}. Your ceremony attendance choices have been saved to the host headcount!
+                    Thank you for responding on behalf of {familyMembers.map((m) => m.name).join(', ')}. Your ceremony attendance choices have been saved under{' '}
+                    <span className="font-semibold text-charcoal">{guestEmail}</span>, and all event details remain available above for your reference.
                   </p>
 
                   <div className="pt-2 max-w-sm mx-auto">
@@ -980,110 +1012,176 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                     </p>
                   </div>
 
-                  {/* Dietary Restrictions & Allergies */}
+                  {/* Per-Guest Dietary Restrictions & Allergies */}
                   <div className="p-4 sm:p-5 rounded-xl bg-ivory-100 border border-gold/30 space-y-4">
                     <div>
                       <span className="block text-xs uppercase tracking-wider font-semibold text-charcoal mb-1">
-                        Dietary Restrictions &amp; Allergies
+                        Dietary Restrictions &amp; Allergies (Per Guest)
                       </span>
                       <p className="text-[11px] sm:text-xs text-charcoal-light font-serif leading-relaxed">
-                        All meals will be vegetarian at baseline. If anyone in your party has restrictions beyond vegetarian or food allergies, please note them below.
+                        All meals will be vegetarian at baseline. Please note any restrictions beyond vegetarian and food allergies for each guest below.
                       </p>
                     </div>
 
-                    <div className="grid sm:grid-cols-2 gap-4">
-                      {/* Dietary Restrictions Dropdown */}
-                      <div className="space-y-2">
-                        <label
-                          htmlFor="dietary-restriction-select"
-                          className="block text-[11px] uppercase tracking-wider font-semibold text-charcoal"
-                        >
-                          Dietary Restrictions
-                        </label>
-                        <select
-                          id="dietary-restriction-select"
-                          value={dietaryOption}
-                          onChange={(e) => {
-                            const val = e.target.value as DietaryRestrictionOption;
-                            setDietaryOption(val);
-                            if (val !== 'other') {
-                              setDietaryOther('');
-                            }
-                            setValidationError(null);
-                          }}
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-ivory-50 border border-gold/40 text-charcoal text-sm focus:border-gold focus:outline-none font-sans"
-                        >
-                          <option value="none">None</option>
-                          <option value="vegan">Vegan</option>
-                          <option value="no-og">No OG</option>
-                          <option value="gluten-free">Gluten Free</option>
-                          <option value="other">Other</option>
-                        </select>
+                    <div className="space-y-3">
+                      {familyMembers.map((member) => {
+                        const info = memberDietary[member.id] || {
+                          memberName: member.name,
+                          dietaryOption: 'none' as DietaryRestrictionOption,
+                          dietaryOther: '',
+                          hasAllergies: '' as const,
+                          allergyDetails: '',
+                        };
+                        const attendingAny = invitedEvents.some(
+                          (ev) => memberResponses[member.id]?.[ev.id] === 'yes'
+                        );
 
-                        {dietaryOption === 'other' && (
-                          <input
-                            type="text"
-                            value={dietaryOther}
-                            onChange={(e) => {
-                              setDietaryOther(e.target.value);
-                              setValidationError(null);
-                            }}
-                            placeholder="Please specify dietary restrictions..."
-                            className="w-full px-3.5 py-2.5 rounded-xl bg-ivory-50 border border-gold/40 text-charcoal text-sm focus:border-gold focus:outline-none font-serif"
-                          />
-                        )}
-                      </div>
-
-                      {/* Food Allergies Y/N */}
-                      <div className="space-y-2">
-                        <span className="block text-[11px] uppercase tracking-wider font-semibold text-charcoal">
-                          Food Allergies?
-                        </span>
-                        <div className="inline-flex rounded-xl p-1 bg-ivory-50 border border-gold/40">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setHasAllergies('yes');
-                              setValidationError(null);
-                            }}
-                            className={`px-5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                              hasAllergies === 'yes'
-                                ? 'bg-maroon text-ivory-50 shadow-xs'
-                                : 'text-charcoal hover:text-maroon hover:bg-ivory-100'
-                            }`}
+                        return (
+                          <div
+                            key={member.id}
+                            className="p-3.5 sm:p-4 rounded-xl bg-ivory-50 border border-gold/25 space-y-3"
                           >
-                            Yes
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setHasAllergies('no');
-                              setAllergyDetails('');
-                              setValidationError(null);
-                            }}
-                            className={`px-5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                              hasAllergies === 'no'
-                                ? 'bg-emerald-600 text-white shadow-xs'
-                                : 'text-charcoal hover:text-emerald-700 hover:bg-emerald-50'
-                            }`}
-                          >
-                            No
-                          </button>
-                        </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-serif font-semibold text-sm text-charcoal">
+                                {member.name}
+                                {member.id === activeGuest.id && (
+                                  <span className="text-xs font-sans text-gold-dark font-normal ml-1.5">
+                                    (You)
+                                  </span>
+                                )}
+                              </span>
+                              {!attendingAny && (
+                                <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-ivory-200 text-charcoal-light">
+                                  No events selected yet
+                                </span>
+                              )}
+                            </div>
 
-                        {hasAllergies === 'yes' && (
-                          <input
-                            type="text"
-                            value={allergyDetails}
-                            onChange={(e) => {
-                              setAllergyDetails(e.target.value);
-                              setValidationError(null);
-                            }}
-                            placeholder="Please list food allergies..."
-                            className="w-full px-3.5 py-2.5 rounded-xl bg-ivory-50 border border-gold/40 text-charcoal text-sm focus:border-gold focus:outline-none font-serif"
-                          />
-                        )}
-                      </div>
+                            <div className="grid sm:grid-cols-2 gap-3.5">
+                              {/* Dietary Restrictions Dropdown per guest */}
+                              <div className="space-y-2">
+                                <label
+                                  htmlFor={`dietary-select-${member.id}`}
+                                  className="block text-[11px] uppercase tracking-wider font-semibold text-charcoal"
+                                >
+                                  Dietary Restrictions
+                                </label>
+                                <select
+                                  id={`dietary-select-${member.id}`}
+                                  value={info.dietaryOption}
+                                  onChange={(e) => {
+                                    const val = e.target.value as DietaryRestrictionOption;
+                                    updateMemberDietary(member.id, member.name, {
+                                      dietaryOption: val,
+                                      dietaryOther: val !== 'other' ? '' : info.dietaryOther,
+                                    });
+                                  }}
+                                  className="w-full px-3.5 py-2 rounded-xl bg-ivory-100/70 border border-gold/40 text-charcoal text-sm focus:border-gold focus:outline-none font-sans"
+                                >
+                                  <option value="none">None</option>
+                                  <option value="vegan">Vegan</option>
+                                  <option value="no-og">No OG</option>
+                                  <option value="gluten-free">Gluten Free</option>
+                                  <option value="other">Other</option>
+                                </select>
+
+                                {info.dietaryOption === 'other' && (
+                                  <input
+                                    type="text"
+                                    value={info.dietaryOther || ''}
+                                    onChange={(e) =>
+                                      updateMemberDietary(member.id, member.name, {
+                                        dietaryOther: e.target.value,
+                                      })
+                                    }
+                                    placeholder={`Specify dietary restrictions for ${member.name}...`}
+                                    className="w-full px-3.5 py-2 rounded-xl bg-ivory-100/70 border border-gold/40 text-charcoal text-sm focus:border-gold focus:outline-none font-serif"
+                                  />
+                                )}
+                              </div>
+
+                              {/* Food Allergies Y/N per guest */}
+                              <div className="space-y-2">
+                                <span className="block text-[11px] uppercase tracking-wider font-semibold text-charcoal">
+                                  Food Allergies?
+                                </span>
+                                <div className="inline-flex rounded-xl p-1 bg-ivory-100/70 border border-gold/40">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateMemberDietary(member.id, member.name, {
+                                        hasAllergies: 'yes',
+                                      })
+                                    }
+                                    className={`px-5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                                      info.hasAllergies === 'yes'
+                                        ? 'bg-maroon text-ivory-50 shadow-xs'
+                                        : 'text-charcoal hover:text-maroon hover:bg-ivory-100'
+                                    }`}
+                                  >
+                                    Yes
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateMemberDietary(member.id, member.name, {
+                                        hasAllergies: 'no',
+                                        allergyDetails: '',
+                                      })
+                                    }
+                                    className={`px-5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                                      info.hasAllergies === 'no'
+                                        ? 'bg-emerald-600 text-white shadow-xs'
+                                        : 'text-charcoal hover:text-emerald-700 hover:bg-emerald-50'
+                                    }`}
+                                  >
+                                    No
+                                  </button>
+                                </div>
+
+                                {info.hasAllergies === 'yes' && (
+                                  <input
+                                    type="text"
+                                    value={info.allergyDetails || ''}
+                                    onChange={(e) =>
+                                      updateMemberDietary(member.id, member.name, {
+                                        allergyDetails: e.target.value,
+                                      })
+                                    }
+                                    placeholder={`List food allergies for ${member.name}...`}
+                                    className="w-full px-3.5 py-2 rounded-xl bg-ivory-100/70 border border-gold/40 text-charcoal text-sm focus:border-gold focus:outline-none font-serif"
+                                  />
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Single Confirmation Email Input */}
+                  <div>
+                    <label
+                      htmlFor="rsvp-confirmation-email"
+                      className="block text-xs uppercase tracking-wider font-semibold text-charcoal mb-2"
+                    >
+                      Email Address for Confirmation <span className="text-maroon">*</span>
+                    </label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-gold-dark absolute left-3.5 top-3.5" />
+                      <input
+                        id="rsvp-confirmation-email"
+                        type="email"
+                        required
+                        value={guestEmail}
+                        onChange={(e) => {
+                          setGuestEmail(e.target.value);
+                          setValidationError(null);
+                        }}
+                        placeholder="you@example.com"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-ivory-100 border border-gold/30 text-charcoal text-sm focus:border-gold focus:outline-none font-sans"
+                      />
                     </div>
                   </div>
 
