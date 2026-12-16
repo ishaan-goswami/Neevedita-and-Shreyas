@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { weddingConfig } from '../weddingConfig';
 import { GuestRsvpRecord, RSVP_STORAGE_KEY } from '../types/rsvp';
+import { fetchRsvpsFromSheet } from '../services/rsvpApi';
 import { MandalaDivider } from './MandalaDivider';
 import {
   Lock,
@@ -29,9 +30,11 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [rsvps, setRsvps] = useState<GuestRsvpRecord[]>([]);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncSource, setSyncSource] = useState<'cloud' | 'local'>('local');
 
-  // Load RSVPs from localStorage
-  const loadRsvps = () => {
+  // Load RSVPs from localStorage immediately, then sync live from Google Sheets
+  const loadRsvps = async () => {
     try {
       const data = localStorage.getItem(RSVP_STORAGE_KEY);
       if (data) {
@@ -41,6 +44,22 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
       }
     } catch {
       setRsvps([]);
+    }
+
+    setIsSyncing(true);
+    const cloudRecords = await fetchRsvpsFromSheet();
+    setIsSyncing(false);
+
+    if (cloudRecords) {
+      setRsvps(cloudRecords);
+      setSyncSource('cloud');
+      try {
+        localStorage.setItem(RSVP_STORAGE_KEY, JSON.stringify(cloudRecords));
+      } catch {
+        // ignore storage errors
+      }
+    } else {
+      setSyncSource('local');
     }
   };
 
@@ -68,7 +87,11 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
   };
 
   const handleClearData = () => {
-    if (window.confirm("Are you sure you want to clear all recorded RSVP data? This cannot be undone.")) {
+    if (
+      window.confirm(
+        "Clear locally cached RSVP data in this browser? Note: RSVPs already saved in Google Sheets will reload when you click Refresh."
+      )
+    ) {
       localStorage.removeItem(RSVP_STORAGE_KEY);
       localStorage.removeItem('neevedita_shreyas_wedding_rsvps');
       localStorage.removeItem('shreyas_neevedita_wedding_rsvps');
@@ -284,7 +307,12 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
             </button>
             <div>
               <span className="text-[11px] uppercase tracking-widest text-gold-dark font-semibold block">
-                Neevedita & Shreyas • Host Access
+                Neevedita & Shreyas • Host Access •{' '}
+                {isSyncing
+                  ? 'Syncing Google Sheets...'
+                  : syncSource === 'cloud'
+                  ? 'Live Google Sheets Synced'
+                  : 'Local Cache'}
               </span>
               <h2 className="text-2xl sm:text-3xl font-serif text-charcoal font-normal">
                 Ceremony Headcount & RSVP Dashboard
@@ -294,12 +322,13 @@ export const HostPortal: React.FC<HostPortalProps> = ({ onClose }) => {
 
           <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={loadRsvps}
-              className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-lg bg-ivory-100 hover:bg-gold-light/20 border border-gold/30 text-xs text-charcoal font-medium transition-colors"
+              onClick={() => loadRsvps()}
+              disabled={isSyncing}
+              className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-lg bg-ivory-100 hover:bg-gold-light/20 disabled:opacity-60 border border-gold/30 text-xs text-charcoal font-medium transition-colors"
               title="Refresh live count"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-gold-dark" />
-              <span>Refresh</span>
+              <RefreshCw className={`w-3.5 h-3.5 text-gold-dark ${isSyncing ? 'animate-spin' : ''}`} />
+              <span>{isSyncing ? 'Syncing...' : 'Refresh'}</span>
             </button>
 
             {rsvps.length > 0 && (

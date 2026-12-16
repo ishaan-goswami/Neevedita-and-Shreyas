@@ -92,6 +92,7 @@ export interface WeddingConfig {
     deadline: string;
     contactPhone: string; // WhatsApp phone number with country code
     contactName: string;
+    apiUrl?: string;
   };
 }
 
@@ -294,6 +295,7 @@ export const weddingConfig: WeddingConfig = {
   rsvp: {
     deadline: "April 20, 2027",
     contactPhone: "1234567890",
-    contactName: "Wedding Hospitality Desk"
+    contactName: "Wedding Hospitality Desk",
+    apiUrl: "https://script.google.com/macros/s/AKfycbwisHfyMl5OjxCXtBi9Ce9My7-n8ROZjIILEhHkWXZFDbr7XIeIOvWQp0QOFF6ufnmU/exec"
   }
 };

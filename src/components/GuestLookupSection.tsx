@@ -1,8 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import { weddingConfig, WeddingEvent } from '../weddingConfig';
 import { lookupGuests, getFamilyMembers, GuestProfile } from '../guestData';
 import { GuestRsvpRecord, DietaryRestrictionOption, MemberDietaryInfo, RSVP_STORAGE_KEY } from '../types/rsvp';
+import {
+  submitRsvpToSheet,
+  fetchRsvpsFromSheet,
+  saveRsvpToLocalStorage,
+  findSavedRsvpRecord,
+} from '../services/rsvpApi';
 import { MandalaDivider } from './MandalaDivider';
 import { VenueSection } from './VenueSection';
 import {
@@ -53,8 +59,12 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
   const [memberDietary, setMemberDietary] = useState<Record<string, MemberDietaryInfo>>({});
   const [guestEmail, setGuestEmail] = useState('');
   const [blessingMessage, setBlessingMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRsvpSubmitted, setIsRsvpSubmitted] = useState(false);
+  const [emailStatusNote, setEmailStatusNote] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const activeGuestIdRef = useRef<string | null>(null);
+  const hasUserEditedRef = useRef(false);
 
   // Family members list: active guest is positioned first (as the responding guest), followed by their family members
   const familyMembers: GuestProfile[] = activeGuest
@@ -86,6 +96,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
     : [];
 
   const handleSelectMemberEventResponse = (memberId: string, eventId: string, response: 'yes' | 'no') => {
+    hasUserEditedRef.current = true;
     setMemberResponses((prev) => ({
       ...prev,
       [memberId]: {
@@ -97,6 +108,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
   };
 
   const handleSelectAllMembersForEvent = (eventId: string, response: 'yes' | 'no') => {
+    hasUserEditedRef.current = true;
     setMemberResponses((prev) => {
       const updated = { ...prev };
       familyMembers.forEach((m) => {
@@ -111,6 +123,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
   };
 
   const handleSelectAllFamilyAllEvents = (response: 'yes' | 'no') => {
+    hasUserEditedRef.current = true;
     setMemberResponses(() => {
       const updated: Record<string, Record<string, 'yes' | 'no'>> = {};
       familyMembers.forEach((m) => {
@@ -125,11 +138,14 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
   };
 
   const selectMatchedGuest = (matched: GuestProfile) => {
+    activeGuestIdRef.current = matched.id;
+    hasUserEditedRef.current = false;
     setActiveGuest(matched);
     setNotFoundName(null);
     setRequireFullNameQuery(null);
     setAmbiguousFullMatches(null);
     setIsRsvpSubmitted(false);
+    setEmailStatusNote(null);
     setValidationError(null);
 
     const membersForParty = matched.familyId
@@ -147,21 +163,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
       };
     });
 
-    // Check if this family / guest already has a recorded RSVP to pre-load
-    try {
-      const existing: GuestRsvpRecord[] = JSON.parse(
-        localStorage.getItem(RSVP_STORAGE_KEY) || '[]'
-      );
-      const savedRecord = existing.find((r) => {
-        if (r.familyId && matched.familyId) {
-          return r.familyId === matched.familyId;
-        }
-        if (r.guestId) {
-          return r.guestId === matched.id;
-        }
-        return !r.familyId && !matched.familyId && r.guestName.toLowerCase() === matched.name.toLowerCase();
-      });
-
+    const applySavedRecord = (savedRecord?: GuestRsvpRecord) => {
       if (savedRecord && savedRecord.memberResponses) {
         setMemberResponses(savedRecord.memberResponses);
         setPlaceholderNames(savedRecord.placeholderNames || {});
@@ -175,13 +177,30 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
         setGuestEmail('');
         setBlessingMessage('');
       }
+    };
+
+    // 1. Pre-load immediately from localStorage if available
+    try {
+      const existing: GuestRsvpRecord[] = JSON.parse(
+        localStorage.getItem(RSVP_STORAGE_KEY) || '[]'
+      );
+      const localRecord = findSavedRsvpRecord(existing, matched.id, matched.name, matched.familyId);
+      applySavedRecord(localRecord);
     } catch {
-      setMemberResponses({});
-      setPlaceholderNames({});
-      setMemberDietary(emptyDietary);
-      setGuestEmail('');
-      setBlessingMessage('');
+      applySavedRecord(undefined);
     }
+
+    // 2. Also sync from Google Sheets so guests see prior RSVPs submitted on other devices
+    fetchRsvpsFromSheet().then((cloudRecords) => {
+      if (!cloudRecords || activeGuestIdRef.current !== matched.id || hasUserEditedRef.current) {
+        return;
+      }
+      const cloudRecord = findSavedRsvpRecord(cloudRecords, matched.id, matched.name, matched.familyId);
+      if (cloudRecord) {
+        saveRsvpToLocalStorage(cloudRecord);
+        applySavedRecord(cloudRecord);
+      }
+    });
 
     // Smooth scroll down to personalized results
     setTimeout(() => {
@@ -233,12 +252,16 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
   };
 
   const handleReset = () => {
+    activeGuestIdRef.current = null;
+    hasUserEditedRef.current = false;
     setActiveGuest(null);
     setNotFoundName(null);
     setRequireFullNameQuery(null);
     setAmbiguousFullMatches(null);
     setSearchInput('');
     setIsRsvpSubmitted(false);
+    setIsSubmitting(false);
+    setEmailStatusNote(null);
     setMemberResponses({});
     setPlaceholderNames({});
     setMemberDietary({});
@@ -248,6 +271,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
   };
 
   const updateMemberDietary = (memberId: string, memberName: string, patch: Partial<MemberDietaryInfo>) => {
+    hasUserEditedRef.current = true;
     setMemberDietary((prev) => {
       const current = prev[memberId] || {
         memberName,
@@ -293,9 +317,9 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
     return `${base}&text=${text}&dates=${dates}&details=${details}&location=${location}`;
   };
 
-  const handleRsvpSubmit = (e: React.FormEvent) => {
+  const handleRsvpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeGuest) return;
+    if (!activeGuest || isSubmitting) return;
 
     // Verify all members have an explicit response for each invited event
     for (const ev of invitedEvents) {
@@ -431,25 +455,29 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
       submittedAt: new Date().toLocaleString(),
     };
 
-    try {
-      const existing: GuestRsvpRecord[] = JSON.parse(
-        localStorage.getItem(RSVP_STORAGE_KEY) || '[]'
+    setIsSubmitting(true);
+    setValidationError(null);
+
+    const apiResult = await submitRsvpToSheet(newRecord);
+    if (!apiResult.ok) {
+      setIsSubmitting(false);
+      setValidationError(
+        'We had trouble saving your RSVP and sending your confirmation email. Please check your internet connection and click Submit again.'
       );
-      // Replace existing submission for this family group or exact guestId if updated, or prepend
-      const filtered = existing.filter((r) => {
-        if (newRecord.familyId && r.familyId) {
-          return r.familyId !== newRecord.familyId;
-        }
-        if (newRecord.guestId && r.guestId) {
-          return r.guestId !== newRecord.guestId;
-        }
-        return r.guestName.toLowerCase() !== newRecord.guestName.toLowerCase();
-      });
-      localStorage.setItem(RSVP_STORAGE_KEY, JSON.stringify([newRecord, ...filtered]));
-    } catch {
-      // ignore
+      return;
     }
 
+    saveRsvpToLocalStorage(newRecord);
+
+    if (apiResult.emailStatus === 'Queued') {
+      setEmailStatusNote(
+        `Your RSVP is saved! Because of high volume today, your confirmation email to ${trimmedEmail} has been queued and will arrive automatically.`
+      );
+    } else {
+      setEmailStatusNote(`A confirmation email has been sent to ${trimmedEmail}.`);
+    }
+
+    setIsSubmitting(false);
     setIsRsvpSubmitted(true);
     setValidationError(null);
     try {
@@ -749,6 +777,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                           type="text"
                           value={placeholderNames[member.id] || ''}
                           onChange={(e) => {
+                            hasUserEditedRef.current = true;
                             const val = e.target.value;
                             setPlaceholderNames((prev) => ({
                               ...prev,
@@ -1051,8 +1080,14 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                     RSVP Recorded for {invitationDisplayName}!
                   </h3>
                   <p className="text-sm font-serif text-charcoal-light max-w-md mx-auto">
-                    Thank you for responding on behalf of {familyMembers.map(getMemberDisplayName).join(', ')}. Your ceremony attendance choices have been saved under{' '}
-                    <span className="font-semibold text-charcoal">{guestEmail}</span>, and all event details remain available above for your reference.
+                    Thank you for responding on behalf of {familyMembers.map(getMemberDisplayName).join(', ')}.{' '}
+                    {emailStatusNote || (
+                      <>
+                        Your ceremony attendance choices have been saved under{' '}
+                        <span className="font-semibold text-charcoal">{guestEmail}</span>.
+                      </>
+                    )}{' '}
+                    All event details remain available above for your reference.
                   </p>
 
                   <div className="pt-2 max-w-sm mx-auto">
@@ -1275,6 +1310,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                         required
                         value={guestEmail}
                         onChange={(e) => {
+                          hasUserEditedRef.current = true;
                           setGuestEmail(e.target.value);
                           setValidationError(null);
                         }}
@@ -1309,10 +1345,17 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                   {/* Submit RSVP */}
                   <button
                     type="submit"
-                    className="w-full py-4 rounded-full bg-maroon hover:bg-maroon-dark text-ivory-50 text-xs sm:text-sm font-semibold tracking-widest uppercase shadow-md hover:shadow-lg transition-all duration-200 border border-gold/40 flex items-center justify-center space-x-2"
+                    disabled={isSubmitting}
+                    className="w-full py-4 rounded-full bg-maroon hover:bg-maroon-dark disabled:opacity-60 disabled:cursor-not-allowed text-ivory-50 text-xs sm:text-sm font-semibold tracking-widest uppercase shadow-md hover:shadow-lg transition-all duration-200 border border-gold/40 flex items-center justify-center space-x-2"
                   >
                     <Send className="w-4 h-4 text-gold-light" />
-                    <span>Submit Complete Family RSVP</span>
+                    <span>
+                      {isSubmitting
+                        ? 'Saving RSVP & Sending Email...'
+                        : familyMembers.length > 1
+                        ? 'Submit Complete Family RSVP'
+                        : 'Submit Complete RSVP'}
+                    </span>
                   </button>
                 </form>
               )}
