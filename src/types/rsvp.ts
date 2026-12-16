@@ -15,7 +15,8 @@ export interface GuestRsvpRecord {
   guestEmail?: string; // Single confirmation email address per RSVP submission
   familyId?: string; // Grouping key (e.g. 'goswami-immediate')
   familyGroupName?: string; // Display name for the family unit
-  familyMembers?: string[]; // Names of all members in the family
+  familyMembers?: string[]; // Names of all members in the family (with placeholder names resolved)
+  placeholderNames?: Record<string, string>; // Custom entered names keyed by placeholder guestId
   guestCount: number; // Total headcount for this party
   eventResponses: Record<string, 'yes' | 'no'>; // High-level response per event
   memberResponses?: Record<string, Record<string, 'yes' | 'no'>>; // Member-specific responses: { [memberId]: { [eventId]: 'yes' | 'no' } }

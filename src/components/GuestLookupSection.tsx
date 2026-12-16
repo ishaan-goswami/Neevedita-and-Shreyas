@@ -49,6 +49,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
   // Per-member per-event responses: { [memberId]: { [eventId]: 'yes' | 'no' } }
   // Stored empty initially so guests must explicitly make their selections
   const [memberResponses, setMemberResponses] = useState<Record<string, Record<string, 'yes' | 'no'>>>({});
+  const [placeholderNames, setPlaceholderNames] = useState<Record<string, string>>({});
   const [memberDietary, setMemberDietary] = useState<Record<string, MemberDietaryInfo>>({});
   const [guestEmail, setGuestEmail] = useState('');
   const [blessingMessage, setBlessingMessage] = useState('');
@@ -61,6 +62,16 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
       ? [activeGuest, ...getFamilyMembers(activeGuest.familyId).filter((m) => m.id !== activeGuest.id)]
       : [activeGuest]
     : [];
+
+  const placeholderMembers = familyMembers.filter((m) => m.isPlaceholder);
+
+  const getMemberDisplayName = (member: GuestProfile) => {
+    if (member.isPlaceholder) {
+      const typed = placeholderNames[member.id]?.trim();
+      if (typed) return typed;
+    }
+    return member.name;
+  };
 
   // Dynamic invitation display title (e.g. "Ishaan Goswami & Family" or "Yogesh Goswami & Family")
   const invitationDisplayName = activeGuest
@@ -153,17 +164,20 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
 
       if (savedRecord && savedRecord.memberResponses) {
         setMemberResponses(savedRecord.memberResponses);
+        setPlaceholderNames(savedRecord.placeholderNames || {});
         setMemberDietary(savedRecord.memberDietary ? { ...emptyDietary, ...savedRecord.memberDietary } : emptyDietary);
         setGuestEmail(savedRecord.guestEmail || '');
         setBlessingMessage(savedRecord.blessingMessage || '');
       } else {
         setMemberResponses({});
+        setPlaceholderNames({});
         setMemberDietary(emptyDietary);
         setGuestEmail('');
         setBlessingMessage('');
       }
     } catch {
       setMemberResponses({});
+      setPlaceholderNames({});
       setMemberDietary(emptyDietary);
       setGuestEmail('');
       setBlessingMessage('');
@@ -226,6 +240,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
     setSearchInput('');
     setIsRsvpSubmitted(false);
     setMemberResponses({});
+    setPlaceholderNames({});
     setMemberDietary({});
     setGuestEmail('');
     setBlessingMessage('');
@@ -287,13 +302,26 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
       for (const m of familyMembers) {
         const resp = memberResponses[m.id]?.[ev.id];
         if (!resp) {
-          setValidationError(`Please select "Yes" or "No" for ${m.name} for ${ev.name}`);
+          setValidationError(`Please select "Yes" or "No" for ${getMemberDisplayName(m)} for ${ev.name}`);
           const firstEl = document.getElementById(`event-card-${ev.id}`);
           if (firstEl) {
             firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }
           return;
         }
+      }
+    }
+
+    // Require full names for any Plus One / placeholder attending at least one event
+    for (const m of placeholderMembers) {
+      const attendingAny = invitedEvents.some((ev) => memberResponses[m.id]?.[ev.id] === 'yes');
+      if (attendingAny && !placeholderNames[m.id]?.trim()) {
+        setValidationError(`Please enter your guest's name for "${m.name}" above before submitting.`);
+        document.getElementById('placeholder-names-card')?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+        return;
       }
     }
 
@@ -309,9 +337,10 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
     const summaryParts: string[] = [];
 
     for (const m of familyMembers) {
+      const displayName = getMemberDisplayName(m);
       const attendingAny = invitedEvents.some((ev) => memberResponses[m.id]?.[ev.id] === 'yes');
       const info = memberDietary[m.id] || {
-        memberName: m.name,
+        memberName: displayName,
         dietaryOption: 'none' as DietaryRestrictionOption,
         dietaryOther: '',
         hasAllergies: '' as const,
@@ -319,22 +348,22 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
       };
 
       if (info.dietaryOption === 'other' && !info.dietaryOther?.trim()) {
-        setValidationError(`Please specify dietary restrictions for ${m.name}.`);
+        setValidationError(`Please specify dietary restrictions for ${displayName}.`);
         return;
       }
 
       if (attendingAny && !info.hasAllergies) {
-        setValidationError(`Please select Yes or No for food allergies for ${m.name}.`);
+        setValidationError(`Please select Yes or No for food allergies for ${displayName}.`);
         return;
       }
 
       if (info.hasAllergies === 'yes' && !info.allergyDetails?.trim()) {
-        setValidationError(`Please list food allergy details for ${m.name}.`);
+        setValidationError(`Please list food allergy details for ${displayName}.`);
         return;
       }
 
       sanitizedMemberDietary[m.id] = {
-        memberName: m.name,
+        memberName: displayName,
         dietaryOption: info.dietaryOption,
         dietaryOther: info.dietaryOption === 'other' ? info.dietaryOther?.trim() : undefined,
         hasAllergies: info.hasAllergies,
@@ -349,7 +378,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
         info.hasAllergies === 'yes' ? ` | Allergies: ${info.allergyDetails?.trim()}` : '';
 
       if (info.dietaryOption !== 'none' || info.hasAllergies === 'yes') {
-        summaryParts.push(`${m.name}: ${dietLabel}${allergyPart}`);
+        summaryParts.push(`${displayName}: ${dietLabel}${allergyPart}`);
       }
     }
 
@@ -366,14 +395,20 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
     invitedEvents.forEach((ev) => {
       const attendees = familyMembers
         .filter((m) => memberResponses[m.id]?.[ev.id] === 'yes')
-        .map((m) => m.name);
+        .map((m) => getMemberDisplayName(m));
       const declines = familyMembers
         .filter((m) => memberResponses[m.id]?.[ev.id] === 'no')
-        .map((m) => m.name);
+        .map((m) => getMemberDisplayName(m));
 
       eventAttendees[ev.id] = attendees;
       eventDeclines[ev.id] = declines;
       eventResponses[ev.id] = attendees.length > 0 ? 'yes' : 'no';
+    });
+
+    const resolvedPlaceholderNames: Record<string, string> = {};
+    placeholderMembers.forEach((m) => {
+      const val = placeholderNames[m.id]?.trim();
+      if (val) resolvedPlaceholderNames[m.id] = val;
     });
 
     const newRecord: GuestRsvpRecord = {
@@ -383,7 +418,8 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
       guestEmail: trimmedEmail,
       familyId: activeGuest.familyId,
       familyGroupName: invitationDisplayName,
-      familyMembers: familyMembers.map((m) => m.name),
+      familyMembers: familyMembers.map((m) => getMemberDisplayName(m)),
+      placeholderNames: Object.keys(resolvedPlaceholderNames).length > 0 ? resolvedPlaceholderNames : undefined,
       guestCount: familyMembers.length,
       eventResponses,
       memberResponses,
@@ -474,6 +510,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                       setAmbiguousFullMatches(null);
                       setIsRsvpSubmitted(false);
                       setMemberResponses({});
+                      setPlaceholderNames({});
                       setMemberDietary({});
                       setGuestEmail('');
                     }
@@ -647,7 +684,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                     <div className="mt-3 flex items-center space-x-2 text-xs text-charcoal-light">
                       <Users className="w-4 h-4 text-maroon" />
                       <span>
-                        Invitation for <strong>{invitationDisplayName}</strong> ({familyMembers.length} Guests: {familyMembers.map((m) => m.name).join(', ')})
+                        Invitation for <strong>{invitationDisplayName}</strong> ({familyMembers.length} Guests: {familyMembers.map(getMemberDisplayName).join(', ')})
                       </span>
                     </div>
                   )}
@@ -678,6 +715,57 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
             />
 
             <div id="ceremony-rsvp" className="space-y-10 scroll-mt-24">
+            {/* Guest Name Inputs for Plus Ones / Unnamed Guests */}
+            {placeholderMembers.length > 0 && (
+              <div
+                id="placeholder-names-card"
+                className="bg-ivory-100 rounded-2xl border-2 border-gold/45 p-5 sm:p-6 shadow-xs space-y-4"
+              >
+                <div>
+                  <span className="text-xs uppercase tracking-wider font-semibold text-maroon block mb-1">
+                    Enter Guest Name{placeholderMembers.length > 1 ? 's' : ''}
+                  </span>
+                  <p className="text-xs sm:text-sm text-charcoal-light font-serif">
+                    Please enter the full name of your accompanying guest{placeholderMembers.length > 1 ? 's' : ''} if they will be attending (this will appear on your RSVP &amp; confirmation email).
+                  </p>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-3.5">
+                  {placeholderMembers.map((member) => {
+                    const attendingAny = invitedEvents.some(
+                      (ev) => memberResponses[member.id]?.[ev.id] === 'yes'
+                    );
+                    return (
+                      <div key={member.id} className="space-y-1.5">
+                        <label
+                          htmlFor={`placeholder-name-${member.id}`}
+                          className="block text-[11px] uppercase tracking-wider font-semibold text-charcoal"
+                        >
+                          {member.name}{' '}
+                          {attendingAny && <span className="text-maroon">*</span>}
+                        </label>
+                        <input
+                          id={`placeholder-name-${member.id}`}
+                          type="text"
+                          value={placeholderNames[member.id] || ''}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setPlaceholderNames((prev) => ({
+                              ...prev,
+                              [member.id]: val,
+                            }));
+                            setValidationError(null);
+                          }}
+                          placeholder="Enter guest's full name..."
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-ivory-50 border border-gold/40 text-charcoal text-sm focus:border-gold focus:outline-none font-serif"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Family Group Quick-RSVP Bar */}
             {familyMembers.length > 1 && (
               <div className="bg-gradient-to-r from-ivory-100 via-gold-light/20 to-ivory-100 rounded-2xl border border-gold/40 p-5 shadow-xs">
@@ -690,7 +778,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                       </h4>
                     </div>
                     <p className="text-xs text-charcoal-light font-serif">
-                      Responding for: {familyMembers.map((m) => m.name).join(', ')}.
+                      Responding for: {familyMembers.map(getMemberDisplayName).join(', ')}.
                     </p>
                   </div>
 
@@ -877,11 +965,16 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                                 >
                                   <div>
                                     <span className="text-xs font-serif font-semibold text-charcoal block">
-                                      {member.name}
+                                      {getMemberDisplayName(member)}
                                     </span>
                                     {isSearchingGuest && (
                                       <span className="text-[10px] text-gold-dark font-sans block">
                                         (You)
+                                      </span>
+                                    )}
+                                    {member.isPlaceholder && (
+                                      <span className="text-[10px] text-gold-dark font-sans block">
+                                        ({member.name})
                                       </span>
                                     )}
                                   </div>
@@ -958,7 +1051,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                     RSVP Recorded for {invitationDisplayName}!
                   </h3>
                   <p className="text-sm font-serif text-charcoal-light max-w-md mx-auto">
-                    Thank you for responding on behalf of {familyMembers.map((m) => m.name).join(', ')}. Your ceremony attendance choices have been saved under{' '}
+                    Thank you for responding on behalf of {familyMembers.map(getMemberDisplayName).join(', ')}. Your ceremony attendance choices have been saved under{' '}
                     <span className="font-semibold text-charcoal">{guestEmail}</span>, and all event details remain available above for your reference.
                   </p>
 
@@ -997,11 +1090,16 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                       {familyMembers.map((m) => (
                         <div key={m.id} className="p-2.5 rounded-lg bg-ivory-50 border border-gold/20 text-center">
                           <span className="font-serif font-semibold text-xs text-charcoal block">
-                            {m.name}
+                            {getMemberDisplayName(m)}
                           </span>
                           {m.id === activeGuest.id && (
                             <span className="text-[10px] text-gold-dark font-sans block mt-0.5">
                               (You)
+                            </span>
+                          )}
+                          {m.isPlaceholder && !placeholderNames[m.id]?.trim() && (
+                            <span className="text-[10px] text-charcoal-light font-sans block mt-0.5">
+                              (Unnamed guest)
                             </span>
                           )}
                         </div>
@@ -1025,8 +1123,9 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
 
                     <div className="space-y-3">
                       {familyMembers.map((member) => {
+                        const displayName = getMemberDisplayName(member);
                         const info = memberDietary[member.id] || {
-                          memberName: member.name,
+                          memberName: displayName,
                           dietaryOption: 'none' as DietaryRestrictionOption,
                           dietaryOther: '',
                           hasAllergies: '' as const,
@@ -1043,7 +1142,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-serif font-semibold text-sm text-charcoal">
-                                {member.name}
+                                {displayName}
                                 {member.id === activeGuest.id && (
                                   <span className="text-xs font-sans text-gold-dark font-normal ml-1.5">
                                     (You)
@@ -1071,7 +1170,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                                   value={info.dietaryOption}
                                   onChange={(e) => {
                                     const val = e.target.value as DietaryRestrictionOption;
-                                    updateMemberDietary(member.id, member.name, {
+                                    updateMemberDietary(member.id, displayName, {
                                       dietaryOption: val,
                                       dietaryOther: val !== 'other' ? '' : info.dietaryOther,
                                     });
@@ -1090,11 +1189,11 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                                     type="text"
                                     value={info.dietaryOther || ''}
                                     onChange={(e) =>
-                                      updateMemberDietary(member.id, member.name, {
+                                      updateMemberDietary(member.id, displayName, {
                                         dietaryOther: e.target.value,
                                       })
                                     }
-                                    placeholder={`Specify dietary restrictions for ${member.name}...`}
+                                    placeholder={`Specify dietary restrictions for ${displayName}...`}
                                     className="w-full px-3.5 py-2 rounded-xl bg-ivory-100/70 border border-gold/40 text-charcoal text-sm focus:border-gold focus:outline-none font-serif"
                                   />
                                 )}
@@ -1109,7 +1208,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      updateMemberDietary(member.id, member.name, {
+                                      updateMemberDietary(member.id, displayName, {
                                         hasAllergies: 'yes',
                                       })
                                     }
@@ -1124,7 +1223,7 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      updateMemberDietary(member.id, member.name, {
+                                      updateMemberDietary(member.id, displayName, {
                                         hasAllergies: 'no',
                                         allergyDetails: '',
                                       })
@@ -1144,11 +1243,11 @@ export const GuestLookupSection: React.FC<GuestLookupSectionProps> = ({
                                     type="text"
                                     value={info.allergyDetails || ''}
                                     onChange={(e) =>
-                                      updateMemberDietary(member.id, member.name, {
+                                      updateMemberDietary(member.id, displayName, {
                                         allergyDetails: e.target.value,
                                       })
                                     }
-                                    placeholder={`List food allergies for ${member.name}...`}
+                                    placeholder={`List food allergies for ${displayName}...`}
                                     className="w-full px-3.5 py-2 rounded-xl bg-ivory-100/70 border border-gold/40 text-charcoal text-sm focus:border-gold focus:outline-none font-serif"
                                   />
                                 )}
