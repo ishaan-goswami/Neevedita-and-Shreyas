@@ -5,7 +5,7 @@ export interface GuestProfile {
   invitedEventIds: string[]; // IDs: 'garba' | 'vidhi' | 'lagna' | 'reception'
   familyId?: string; // Grouping identifier so unrelated families with same last name aren't mixed
   familyGroupName?: string; // Display name for the family unit
-  searchable?: boolean; // Set false for placeholders like "Plus One" or "Nishita Husband"
+  searchable?: boolean; // Set false for placeholders like "Plus One" or "Spouse"
   isPlaceholder?: boolean; // Set true so guests can enter the attendee's real name during RSVP
   disambiguationHint?: string; // Optional label shown if two guests share the exact same full name
   note?: string;
@@ -4572,8 +4572,8 @@ export const mockGuestsDatabase: GuestProfile[] = [
     "familyId": "family-182"
   },
   {
-    "id": "guest-nishita-husband-family-182",
-    "name": "Nishita Husband",
+    "id": "guest-spouse-family-182",
+    "name": "Spouse",
     "allowedPlusOnes": 0,
     "invitedEventIds": [
       "lagna",
